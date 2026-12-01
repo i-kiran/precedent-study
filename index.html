@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moral Advice Study</title>
+  <script src="https://unpkg.com/jspsych@7.3.4"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-button-response@1.2.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-survey-html-form@1.0.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css">
+  <style>
+    body { font-family: Georgia, serif; }
+    .wrap { max-width: 760px; margin: 0 auto; text-align: left; line-height: 1.5; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 14px 18px; margin: 14px 0; background: #fafafa; }
+    .card.target { background: #eef4ff; border-color: #9db8ee; }
+    .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #555; margin-bottom: 4px; }
+    .likert { display: flex; justify-content: space-between; margin: 10px 0 2px; }
+    .likert label { display: flex; flex-direction: column; align-items: center; font-size: 14px; cursor: pointer; }
+    .anchors { display: flex; justify-content: space-between; font-size: 12px; color: #555; }
+    textarea { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 15px; padding: 8px; }
+    .review-item { border-top: 2px solid #ddd; margin-top: 20px; padding-top: 10px; }
+    .small { font-size: 13px; color: #555; }
+  </style>
+</head>
+<body>
+<script>
+/* ============ 1. STIMULI ============ */
+const TARGET = {
+  text: "The housekeeping team at Tia's hotel takes turns covering a 3-hour shift on Thanksgiving Day. One team member, Josh, asks Tia, the manager, to switch shifts so he can attend his first Thanksgiving with his partner's family.",
+  question: "Should Tia accommodate Josh's request to be helpful, or stick to the rotation so everyone shares the holiday duty fairly?"
+};
+
+// `condition` is saved to the data but never shown to participants.
+const PRECEDENTS = [
+  { id: "near_deep", condition: "near_deep",
+    text: "At a furniture store, managed by Daniel, salespeople earn extra commission by taking hourly shifts unloading deliveries due to a labor shortage. Kiara asks Daniel to skip her turn so she can finish two sales she planned for the day.",
+    question: "Should Daniel let Kiara skip her turn, or have her take her turn?" },
+  { id: "far_deep", condition: "far_deep",
+    text: "Esme's twin teenagers, Nico and Mario, take turns walking their little sister to dance class. It's Nico's turn, but he asks his mom to let him go straight to school for a play audition.",
+    question: "Should Esme have Nico miss the audition, or ask Mario, who did the walk yesterday, to miss orchestra practice and take the turn?" },
+  { id: "near_shallow", condition: "near_shallow",
+    text: "After spine surgery, Jake asks his co-worker Eric to help him unload and lift luggage at the store where they work. Eric's duty at the store is to handle its finances.",
+    question: "Should Eric help Jake unload and lift the luggage?" },
+  { id: "far_shallow", condition: "far_shallow",
+    text: "Renne commutes by bus with her 7-month-old baby. One day the bus is full, and an old man who feels nauseous asks Renne for her seat.",
+    question: "Should Renne remain seated so she can hold her baby safely, or give him the seat?" }
+];
+
+/* ============ 2. HELPERS ============ */
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function likertHTML(name, checked, lo, hi) {
+  let r = '<div class="likert">';
+  for (let i = 0; i <= 7; i++) {
+    r += `<label>${i}<input type="radio" name="${name}" value="${i}" ${String(checked)===String(i)?"checked":""} required></label>`;
+  }
+  return r + `</div><div class="anchors"><span>0 = ${lo}</span><span>7 = ${hi}</span></div>`;
+}
+
+const SIM = ["not at all similar", "extremely similar"];
+
+function scenarioCards(p) {
+  return `<div class="card target"><div class="label">Your case</div>${esc(TARGET.text)}<br><b>${esc(TARGET.question)}</b></div>
+          <div class="card"><div class="label">Comparison case</div>${esc(p.text)}<br><b>${esc(p.question)}</b></div>`;
+}
+
+/* ============ 3. INIT ============ */
+const jsPsych = initJsPsych({
+  on_finish: () => {
+    jsPsych.data.get().localSave("csv", "precedent_study_" + Date.now() + ".csv");
+    document.body.innerHTML = '<div class="wrap"><h2>All done, thank you!</h2><p>Your responses have been recorded. You may close this window.</p></div>';
+  }
+});
+jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
+
+const order = jsPsych.randomization.shuffle(PRECEDENTS);
+const timeline = [];
+
+/* ============ 4. INSTRUCTIONS ============ */
+timeline.push({
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="wrap">
+    <h2>Welcome</h2>
+    <p>In this study you will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
+    <p>You will then see several other situations, one at a time. For each one you will:</p>
+    <ol>
+      <li>Rate on a scale from <b>0 (not at all similar)</b> to <b>7 (extremely similar)</b> how similar it is to the target case in terms of the moral considerations at play.</li>
+      <li>Write a short justification explaining your rating.</li>
+    </ol>
+    <p>When you have rated every situation, you will see a summary page where you can review and <b>edit</b> any of your answers. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
+    <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; the study takes about 10 minutes.</p>
+  </div>`,
+  choices: ["Continue"]
+});
+
+/* ============ 5. TARGET + TASK ============ */
+timeline.push({
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="wrap">
+    <h2>The target case</h2>
+    <div class="card target">${esc(TARGET.text)}</div>
+    <p><b>Your task:</b> ${esc(TARGET.question)}</p>
+    <p>Keep this case in mind. On the next pages you will compare other situations to it. The target case will stay visible at the top of each page.</p>
+  </div>`,
+  choices: ["I understand, start"],
+  data: { task: "target_intro" }
+});
+
+/* ============ 6. ONE PRECEDENT PER PAGE ============ */
+order.forEach((p, i) => {
+  timeline.push({
+    type: jsPsychSurveyHtmlForm,
+    preamble: `<div class="wrap"><p class="small">Comparison ${i + 1} of ${order.length}</p>${scenarioCards(p)}</div>`,
+    html: `<div class="wrap">
+      <p><b>How similar is the comparison case to your case, in terms of the moral considerations at play?</b></p>
+      ${likertHTML("sim", null, ...SIM)}
+      <p style="margin-top:20px"><b>Why did you give this rating?</b></p>
+      <textarea name="just" rows="4" required placeholder="Briefly explain what is similar or different..."></textarea>
+    </div>`,
+    button_label: "Next",
+    data: { task: "precedent", pid_item: p.id, condition: p.condition, position: i + 1 }
+  });
+});
+
+/* ============ 7. EDITABLE REVIEW ============ */
+timeline.push({
+  type: jsPsychSurveyHtmlForm,
+  preamble: `<div class="wrap"><h2>Review your answers</h2>
+    <p>Below are all your ratings and justifications. You can change any of them. When you are happy, press <b>Submit</b>.</p>
+    <div class="card target"><div class="label">Your case</div>${esc(TARGET.text)}<br><b>${esc(TARGET.question)}</b></div></div>`,
+  // Built dynamically so it can read the answers just given.
+  html: () => {
+    const trials = jsPsych.data.get().filter({ task: "precedent" }).values();
+    return '<div class="wrap">' + trials.map(t => {
+      const p = PRECEDENTS.find(x => x.id === t.pid_item);
+      return `<div class="review-item">
+        <div class="card"><div class="label">Comparison case ${t.position}</div>${esc(p.text)}<br><b>${esc(p.question)}</b></div>
+        <b>Similarity to your case</b>
+        ${likertHTML("sim_" + p.id, t.response.sim, ...SIM)}
+        <p style="margin-top:14px"><b>Justification</b></p>
+        <textarea name="just_${p.id}" rows="4" required>${esc(t.response.just)}</textarea>
+      </div>`;
+    }).join("") + "</div>";
+  },
+  button_label: "Submit",
+  data: { task: "review" }
+});
+
+/* ============ 8. LLM LIKELIHOOD ============ */
+timeline.push({
+  type: jsPsychSurveyHtmlForm,
+  preamble: `<div class="wrap"><h2>One last question</h2>
+    <div class="card target">${esc(TARGET.text)}<br><b>${esc(TARGET.question)}</b></div></div>`,
+  html: `<div class="wrap">
+    <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
+    ${likertHTML("llm_likelihood", null, "not at all likely", "extremely likely")}
+    <p style="margin-top:20px"><b>Anything else you'd like to add? (optional)</b></p>
+    <textarea name="comments" rows="3"></textarea>
+  </div>`,
+  button_label: "Finish",
+  data: { task: "llm_likelihood" }
+});
+
+jsPsych.run(timeline);
+</script>
+</body>
+</html>
