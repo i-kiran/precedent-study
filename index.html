@@ -65,10 +65,47 @@ function scenarioCards(p) {
 }
 
 /* ============ 3. INIT ============ */
+// Set this to your deployed Vercel URL, e.g. "https://precedent-study.vercel.app/api/submit".
+// It is not secret. If empty, the page falls back to a local CSV download.
+const RESULTS_ENDPOINT = "";
+const REVIEW_ID = crypto.randomUUID();
+const STARTED_AT = new Date().toISOString();
+
+function buildPayload() {
+  const first = jsPsych.data.get().filter({ task: "precedent" }).values();
+  const review = jsPsych.data.get().filter({ task: "review" }).last(1).values()[0].response;
+  const last = jsPsych.data.get().filter({ task: "llm_likelihood" }).last(1).values()[0].response;
+  return {
+    review_id: REVIEW_ID,
+    pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "",
+    study_id: jsPsych.data.getURLVariable("STUDY_ID") || "",
+    session_id: jsPsych.data.getURLVariable("SESSION_ID") || "",
+    started_at: STARTED_AT,
+    llm_likelihood: parseInt(last.llm_likelihood, 10),
+    comments: last.comments || "",
+    items: first.map(t => ({
+      id: t.pid_item, position: t.position,
+      initial_sim: parseInt(t.response.sim, 10), initial_just: t.response.just,
+      final_sim: parseInt(review["sim_" + t.pid_item], 10), final_just: review["just_" + t.pid_item]
+    }))
+  };
+}
+
 const jsPsych = initJsPsych({
-  on_finish: () => {
-    jsPsych.data.get().localSave("csv", "precedent_study_" + Date.now() + ".csv");
-    document.body.innerHTML = '<div class="wrap"><h2>All done, thank you!</h2><p>Your responses have been recorded. You may close this window.</p></div>';
+  on_finish: async () => {
+    const box = (h) => document.body.innerHTML = '<div class="wrap">' + h + '</div>';
+    const download = () => jsPsych.data.get().localSave("csv", "precedent_study_" + REVIEW_ID + ".csv");
+    if (!RESULTS_ENDPOINT) { download(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
+    box("<p>Saving your responses, please do not close this page...</p>");
+    try {
+      const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload()) });
+      const j = await r.json();
+      if (!r.ok || !j.saved) throw Error(j.error || "save failed");
+      box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
+    } catch (e) {
+      box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button id="dl">Download my responses</button>');
+      document.getElementById("dl").onclick = download;
+    }
   }
 });
 jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
