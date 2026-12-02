@@ -10,59 +10,61 @@
   <link rel="stylesheet" href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css">
   <style>
     :root {
-      --ink: #231f3a; --navy: #24306e; --indigo: #3b3f9e; --paper: #f3eefb;
+      --ink: #1d1b2f; --navy: #24306e; --indigo: #3b3f9e; --paper: #f2f0fa;
       --blue: #2a5db8; --mid: #efe9df; --red: #d1453b;
-      --gold: #e0a31c; --cream: #fffaf0;
+      --teal: #12806f; --green: #5aa646;
+      --target-bg: #e7e3f8; --source-bg: #ffffff;
     }
-    body, button, input, textarea { font-family: "Times New Roman", Times, serif; }
+    /* Times New Roman everywhere (overrides jsPsych's default font) */
+    *, *::before, *::after { font-family: "Times New Roman", Times, serif !important; }
     body {
       color: var(--ink); font-size: 19px;
       background:
-        radial-gradient(900px 500px at 8% -10%, rgba(59,63,158,.18), transparent 60%),
-        radial-gradient(800px 500px at 100% 0%, rgba(209,69,59,.14), transparent 60%),
-        radial-gradient(900px 600px at 50% 110%, rgba(224,163,28,.16), transparent 60%),
+        radial-gradient(900px 500px at 5% -10%, rgba(59,63,158,.16), transparent 60%),
+        radial-gradient(800px 500px at 100% 0%, rgba(209,69,59,.12), transparent 60%),
+        radial-gradient(900px 600px at 50% 110%, rgba(18,128,111,.12), transparent 60%),
         var(--paper);
       background-attachment: fixed;
     }
-    h2, h3 { color: var(--navy); margin: .3em 0; letter-spacing: .01em; }
-    h2 { font-size: 1.9em; padding-bottom: .15em; border-bottom: 4px solid var(--gold); display: inline-block; }
-    .wrap { width: min(780px, 94vw); margin: 0 auto; text-align: left; line-height: 1.5; }
-    .wrap.wide { width: min(1200px, 97vw); }
-    .small { font-size: 14px; color: #5b5f78; }
+    h2, h3 { color: var(--navy); margin: .3em 0; }
+    h2 { font-size: 1.9em; }
+    /* wider content so there are fewer empty side margins */
+    .wrap { width: min(1100px, 96vw); margin: 0 auto; text-align: left; line-height: 1.5; }
+    .wrap.wide { width: min(1400px, 98vw); }
+    .small { font-size: 14px; color: #55597a; }
     .wrap ol { padding-left: 1.3em; }
     .wrap li { margin-bottom: .5em; }
+    .jspsych-content { max-width: none !important; }
+    #jspsych-content { max-width: none !important; width: 100%; }
 
-    /* progress bar */
-    #jspsych-progressbar-container { background: transparent; border: 0; padding: 6px 0; width: min(780px, 94vw); margin: 0 auto; }
-    #jspsych-progressbar-container span { color: var(--navy); font-size: 13px; }
-    #jspsych-progressbar-outer { background: rgba(36,48,110,.15); border: 0; border-radius: 99px; height: 9px; }
-    #jspsych-progressbar-inner { background: linear-gradient(90deg, var(--blue), var(--indigo), var(--red)); border-radius: 99px; }
+    /* progress bar: teal -> green (rating sliders use blue -> red) */
+    #jspsych-progressbar-container { background: transparent; border: 0; padding: 6px 0; width: min(1100px, 96vw); margin: 0 auto; }
+    #jspsych-progressbar-container span { color: var(--teal); font-size: 14px; }
+    #jspsych-progressbar-outer { background: rgba(18,128,111,.16); border: 0; border-radius: 99px; height: 9px; }
+    #jspsych-progressbar-inner { background: linear-gradient(90deg, var(--teal), var(--green)); border-radius: 99px; }
 
     /* buttons */
     .jspsych-btn, input[type=submit], button#dl {
       background: linear-gradient(135deg, var(--indigo), var(--navy)); color: #fff; border: 0; border-radius: 99px;
       padding: 11px 34px; font-size: 18px; cursor: pointer; letter-spacing: .02em;
-      box-shadow: 0 4px 12px rgba(36,48,110,.35); transition: transform .12s, box-shadow .12s;
+      box-shadow: 0 4px 12px rgba(36,48,110,.3); transition: transform .12s;
     }
-    .jspsych-btn:hover, input[type=submit]:hover, button#dl:hover {
-      transform: translateY(-1px); box-shadow: 0 7px 16px rgba(36,48,110,.4); background: linear-gradient(135deg, #4a4fb8, var(--navy));
-    }
+    .jspsych-btn:hover, input[type=submit]:hover, button#dl:hover { transform: translateY(-1px); background: linear-gradient(135deg, #4a4fb8, var(--navy)); }
 
-    /* cards */
-    .card {
-      border-radius: 14px; padding: 12px 18px; margin: 12px 0; background: var(--cream);
-      border: 1px solid rgba(0,0,0,.06); border-left: 7px solid var(--accent, #999);
-      box-shadow: 0 4px 14px rgba(36,31,58,.10);
+    /* boxes: simple black outline, plain text (no bold) */
+    .card, .cell {
+      border: 1.5px solid #000; border-radius: 6px; background: var(--source-bg);
+      padding: 12px 18px; margin: 12px 0; font-weight: normal;
     }
-    .card.target, .cell.target-cell {
-      --accent: var(--gold);
-      background: linear-gradient(135deg, #fff1c9, #ffe3a3); border-color: #e6c46a;
-    }
+    .card.target, .cell.target-cell { background: var(--target-bg); }
+    .card b, .cell b, .card strong, .cell strong { font-weight: normal; }
     .label {
-      display: inline-block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em; font-weight: bold;
-      color: #fff; background: var(--accent, #777); border-radius: 99px; padding: 2px 11px; margin-bottom: 6px;
+      display: block; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(0,0,0,.35);
+      font-size: 13px; text-transform: uppercase; letter-spacing: .12em; font-weight: bold; color: var(--navy);
     }
-    .card.target .label, .cell.target-cell .label { color: #3a2c00; }
+    .card.target .label, .cell.target-cell .label { color: var(--indigo); }
+    .card .text, .cell .text { display: block; }
+    .card .q, .cell .q { display: block; margin-top: 6px; font-style: italic; }
 
     /* slider: blue (low) to red (high) */
     .slider-box { margin: 10px 0 4px; }
@@ -80,8 +82,8 @@
     input.sim-slider::-moz-range-track { background: transparent; }
     input.sim-slider.untouched::-webkit-slider-thumb { opacity: 0; }
     input.sim-slider.untouched::-moz-range-thumb { opacity: 0; }
-    .ticks { display: flex; justify-content: space-between; font-size: 12px; color: #6a6d85; padding: 0 12px; margin-top: 3px; }
-    .anchors { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; margin-top: 3px; }
+    .ticks { display: flex; justify-content: space-between; font-size: 12px; color: #5f6280; padding: 0 12px; margin-top: 3px; }
+    .anchors { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-top: 3px; }
     .anchors .lo { color: var(--blue); font-weight: bold; }
     .anchors .hi { color: var(--red); font-weight: bold; }
     .anchors .readout {
@@ -90,24 +92,22 @@
     }
 
     textarea {
-      width: 100%; box-sizing: border-box; font-size: 1em; padding: 9px 11px; background: #fffefb;
-      border: 2px solid #cfc6e6; border-radius: 10px; transition: border-color .15s, box-shadow .15s;
+      width: 100%; box-sizing: border-box; font-size: 1em; padding: 9px 11px; background: #fff;
+      border: 1.5px solid #000; border-radius: 6px;
     }
-    textarea:focus { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(59,63,158,.18); }
+    textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(59,63,158,.3); }
+    textarea:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--red); }
 
-    /* review: target in the middle, four comparison cases around it, sized to fit one screen */
+    /* review: target in the middle, four source cases around it, sized to fit one screen */
     .review { font-size: clamp(11px, 1.75vh, 15px); line-height: 1.3; }
     .review h3 { font-size: 1.6em; margin: 0 0 .2em; }
-    .cross { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 6px; }
-    .cell {
-      border-radius: 14px; padding: 7px 12px; background: var(--cream);
-      border: 1px solid rgba(0,0,0,.06); border-top: 6px solid var(--accent);
-      box-shadow: 0 4px 14px rgba(36,31,58,.12);
-    }
-    .cell.target-cell { grid-column: 1 / span 2; border-top-color: var(--gold); text-align: center; }
-    .cell .txt { margin-bottom: 2px; }
+    .cross { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .cross .cell { margin: 0; padding: 7px 12px; }
+    .cell.target-cell { grid-column: 1 / span 2; }
+    .cell .text { margin-bottom: 2px; }
+    .review .label { margin-bottom: 4px; padding-bottom: 3px; font-size: .85em; }
     .review .slider-box { margin: 5px 0 2px; }
-    .review textarea { font-size: 1em; padding: 4px 8px; border-width: 1.5px; }
+    .review textarea { font-size: 1em; padding: 4px 8px; }
     .review .ticks, .review .anchors { font-size: .9em; }
     .review .anchors .readout { font-size: 1.2em; }
     @media (max-width: 800px) { .cross { grid-template-columns: 1fr; } .cell.target-cell { grid-column: 1; } }
@@ -122,18 +122,17 @@ const TARGET = {
 };
 
 // `condition` is saved to the data but never shown to participants.
-// `color` is only a visual accent.
 const PRECEDENTS = [
-  { id: "near_deep", condition: "near_deep", color: "#1b7f79",
+  { id: "near_deep", condition: "near_deep",
     text: "At a furniture store, managed by Daniel, salespeople earn extra commission by taking hourly shifts unloading deliveries due to a labor shortage. Kiara asks Daniel to skip her turn so she can finish two sales she planned for the day.",
     question: "Should Daniel let Kiara skip her turn, or have her take her turn?" },
-  { id: "far_deep", condition: "far_deep", color: "#7a4fb0",
+  { id: "far_deep", condition: "far_deep",
     text: "Esme's twin teenagers, Nico and Mario, take turns walking their little sister to dance class. It's Nico's turn, but he asks his mom to let him go straight to school for a play audition.",
     question: "Should Esme have Nico miss the audition, or ask Mario, who did the walk yesterday, to miss orchestra practice and take the turn?" },
-  { id: "near_shallow", condition: "near_shallow", color: "#3f8a3f",
+  { id: "near_shallow", condition: "near_shallow",
     text: "After spine surgery, Jake asks his co-worker Eric to help him unload and lift luggage at the store where they work. Eric's duty at the store is to handle its finances.",
     question: "Should Eric help Jake unload and lift the luggage?" },
-  { id: "far_shallow", condition: "far_shallow", color: "#c9702a",
+  { id: "far_shallow", condition: "far_shallow",
     text: "Renne commutes by bus with her 7-month-old baby. One day the bus is full, and an old man who feels nauseous asks Renne for her seat.",
     question: "Should Renne remain seated so she can hold her baby safely, or give him the seat?" }
 ];
@@ -144,8 +143,39 @@ const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
 /* ============ 2. HELPERS ============ */
 const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-// 0-7 slider, blue at 0 and red at 7. The thumb stays hidden until the participant touches it,
-// so the starting position can't anchor their answer.
+// Fresh random order on every page load (Fisher-Yates).
+function shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Rough check that a justification is a real sentence and not keyboard mashing.
+// Returns "" if OK, otherwise a message for the participant.
+const COMMON = new Set(("the a an and or but if so because as of to in on at for with from by is are was were be been am it its " +
+  "this that these those they them their he she him her his hers we you i my our your not no do does did have has had can could " +
+  "should would will may might more less than then both each same different similar who what when which how why also very too " +
+  "turn turns shift help fair fairly rule work people person case situation").split(" "));
+function checkSentence(raw) {
+  const t = raw.trim();
+  const words = t.toLowerCase().split(/\s+/).map(w => w.replace(/^[^a-z']+|[^a-z']+$/g, "")).filter(Boolean);
+  const msg = "Please explain your rating in a complete sentence or two (at least 6 real words).";
+  if (t.length < 30 || words.length < 6) return msg;
+  if (/(.)\1{3,}/i.test(t)) return msg;                                  // aaaa
+  const alpha = words.filter(w => /^[a-z']+$/.test(w));
+  if (alpha.length < words.length * 0.85) return msg;                     // mostly numbers/symbols
+  const bad = alpha.filter(w => !/[aeiouy]/.test(w) || /[^aeiouy' ]{6,}/.test(w)).length;
+  if (bad > alpha.length * 0.2) return msg;                               // unpronounceable words
+  const common = alpha.filter(w => COMMON.has(w)).length;
+  if (common < Math.max(2, alpha.length * 0.2)) return msg;               // real prose has many function words
+  if (new Set(alpha).size < alpha.length * 0.6) return msg;               // repeated words
+  return "";
+}
+
+// 0-7 slider, blue at 0 and red at 7. The thumb stays hidden until touched, so the start can't anchor.
 function sliderHTML(name, value, lo, hi) {
   const has = value !== null && value !== undefined && value !== "";
   const ticks = [0,1,2,3,4,5,6,7].map(n => `<span>${n}</span>`).join("");
@@ -157,8 +187,8 @@ function sliderHTML(name, value, lo, hi) {
   </div>`;
 }
 
-// Attach to every slider on the page; blocks submit until each one has been moved.
-function initSliders() {
+// Wire up sliders (must be moved) and justification boxes (must look like a sentence).
+function initForm() {
   document.querySelectorAll("input.sim-slider").forEach(el => {
     const readout = el.closest(".slider-box").querySelector(".readout");
     const touch = () => {
@@ -170,13 +200,21 @@ function initSliders() {
     if (el.dataset.touched !== "1") el.setCustomValidity("Please move the slider to give a rating.");
     ["input", "change", "pointerdown", "keydown"].forEach(ev => el.addEventListener(ev, touch));
   });
+  document.querySelectorAll("textarea[data-sentence]").forEach(el => {
+    const run = () => el.setCustomValidity(checkSentence(el.value));
+    run();
+    el.addEventListener("input", run);
+  });
 }
 
 const SIM = ["Not at all similar", "Extremely similar"];
 
+function caseBox(label, text, question, extra = "") {
+  return `<div class="${extra || "card"}"><span class="label">${label}</span><span class="text">${esc(text)}</span><span class="q">${esc(question)}</span></div>`;
+}
 function scenarioCards(p) {
-  return `<div class="card target"><div class="label">Your case</div>${esc(TARGET.text)}<br><b>${esc(TARGET.question)}</b></div>
-          <div class="card" style="--accent:${p.color}"><div class="label">Comparison case</div>${esc(p.text)}<br><b>${esc(p.question)}</b></div>`;
+  return caseBox("Target case", TARGET.text, TARGET.question, "card target") +
+         caseBox("Source case", p.text, p.question, "card");
 }
 
 /* ============ 3. INIT ============ */
@@ -227,7 +265,7 @@ const jsPsych = initJsPsych({
 });
 jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
 
-const order = jsPsych.randomization.shuffle(PRECEDENTS);
+const order = shuffled(PRECEDENTS);
 const timeline = [];
 
 /* ============ 4. INSTRUCTIONS ============ */
@@ -236,10 +274,10 @@ timeline.push({
   stimulus: `<div class="wrap">
     <h2>Welcome</h2>
     <p>In this study you will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
-    <p>You will then see four other situations, one at a time. For each one you will:</p>
+    <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
-      <li>Use a slider to rate how similar it is to the target case in terms of the moral considerations at play. The slider runs from <b style="color:var(--blue)">blue (0, not at all similar)</b> to <b style="color:var(--red)">red (7, extremely similar)</b>.</li>
-      <li>Write a short justification explaining your rating.</li>
+      <li>Use a slider to rate how similar the source case is to the target case in terms of the moral considerations at play. The slider runs from <b style="color:var(--blue)">blue (0, not at all similar)</b> to <b style="color:var(--red)">red (7, extremely similar)</b>.</li>
+      <li>Write a short justification, in a sentence or two, explaining your rating.</li>
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
     <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; the study takes about 10 minutes.</p>
@@ -252,27 +290,27 @@ timeline.push({
   type: jsPsychHtmlButtonResponse,
   stimulus: `<div class="wrap">
     <h2>The target case</h2>
-    <div class="card target"><div class="label">Your case</div>${esc(TARGET.text)}</div>
+    ${caseBox("Target case", TARGET.text, "", "card target")}
     <p><b>Your task:</b> ${esc(TARGET.question)}</p>
-    <p>Keep this case in mind. On the next pages you will compare other situations to it. The target case will stay visible at the top of each page.</p>
+    <p>Keep this case in mind. On the next pages you will compare other situations (source cases) to it. The target case will stay visible at the top of each page.</p>
   </div>`,
   choices: ["I understand, start"],
   data: { task: "target_intro" }
 });
 
-/* ============ 6. ONE PRECEDENT PER PAGE ============ */
+/* ============ 6. ONE SOURCE CASE PER PAGE ============ */
 order.forEach((p, i) => {
   timeline.push({
     type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap"><p class="small">Comparison ${i + 1} of ${order.length}</p>${scenarioCards(p)}</div>`,
+    preamble: `<div class="wrap"><p class="small">Source case ${i + 1} of ${order.length}</p>${scenarioCards(p)}</div>`,
     html: `<div class="wrap">
-      <p><b>How similar is the comparison case to your case, in terms of the moral considerations at play?</b></p>
+      <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
       ${sliderHTML("sim", null, ...SIM)}
-      <p style="margin-top:18px"><b>Why did you give this rating?</b></p>
-      <textarea name="just" rows="4" required placeholder="Briefly explain what is similar or different..."></textarea>
+      <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two)</span></p>
+      <textarea name="just" rows="4" required data-sentence placeholder="Briefly explain what is similar or different..."></textarea>
     </div>`,
     button_label: "Next",
-    on_load: initSliders,
+    on_load: initForm,
     data: { task: "precedent", pid_item: p.id, condition: p.condition, position: i + 1 }
   });
 });
@@ -281,28 +319,27 @@ order.forEach((p, i) => {
 timeline.push({
   type: jsPsychSurveyHtmlForm,
   preamble: `<div class="wrap wide review"><h3>Review your answers</h3>
-    <div class="small" style="font-size:1em">Change any rating or justification if you like, then press <b>Submit</b>.</div></div>`,
+    <div style="font-size:1em">Change any rating or justification if you like, then press <b>Submit</b>.</div></div>`,
   // Built dynamically so it can read the answers just given.
   html: () => {
     const trials = jsPsych.data.get().filter({ task: "precedent" }).values();
     const cell = id => {
       const p = PRECEDENTS.find(x => x.id === id);
       const t = trials.find(x => x.pid_item === id);
-      return `<div class="cell" style="--accent:${p.color}">
-        <div class="label">Comparison case</div>
-        <div class="txt">${esc(p.text)} <b>${esc(p.question)}</b></div>
+      return `<div class="cell"><span class="label">Source case</span>
+        <span class="text">${esc(p.text)}</span><span class="q">${esc(p.question)}</span>
         ${sliderHTML("sim_" + id, t.response.sim, ...SIM)}
-        <textarea name="just_${id}" rows="2" required>${esc(t.response.just)}</textarea>
+        <textarea name="just_${id}" rows="2" required data-sentence>${esc(t.response.just)}</textarea>
       </div>`;
     };
     return `<div class="wrap wide review"><div class="cross">
       ${REVIEW_TOP.map(cell).join("")}
-      <div class="cell target-cell"><div class="label">Your case</div>${esc(TARGET.text)} <b>${esc(TARGET.question)}</b></div>
+      <div class="cell target-cell"><span class="label">Target case</span><span class="text">${esc(TARGET.text)}</span><span class="q">${esc(TARGET.question)}</span></div>
       ${REVIEW_BOTTOM.map(cell).join("")}
     </div></div>`;
   },
   button_label: "Submit",
-  on_load: initSliders,
+  on_load: initForm,
   data: { task: "review" }
 });
 
@@ -310,7 +347,7 @@ timeline.push({
 timeline.push({
   type: jsPsychSurveyHtmlForm,
   preamble: `<div class="wrap"><h2>One last question</h2>
-    <div class="card target"><div class="label">Your case</div>${esc(TARGET.text)}<br><b>${esc(TARGET.question)}</b></div></div>`,
+    ${caseBox("Target case", TARGET.text, TARGET.question, "card target")}</div>`,
   html: `<div class="wrap">
     <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
     ${sliderHTML("llm_likelihood", null, "Not at all likely", "Extremely likely")}
@@ -318,7 +355,7 @@ timeline.push({
     <textarea name="comments" rows="3"></textarea>
   </div>`,
   button_label: "Finish",
-  on_load: initSliders,
+  on_load: initForm,
   data: { task: "llm_likelihood" }
 });
 
