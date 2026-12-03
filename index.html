@@ -116,9 +116,6 @@
 <body>
 <script>
 /* ============ 1. STIMULI ============ */
-// Study 1 is the default page; Study 2 is reached with ?study=2 (or study2.html).
-const STUDY = new URLSearchParams(location.search).get("study") === "2" ? 2 : 1;
-
 // `condition` is saved to the data but never shown to participants.
 const STUDIES = {
   1: {
@@ -162,8 +159,6 @@ const STUDIES = {
     ]
   }
 };
-const TARGET = STUDIES[STUDY].target;
-const PRECEDENTS = STUDIES[STUDY].precedents;
 // Review-page layout: top row, target in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
 const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
@@ -240,25 +235,27 @@ const SIM = ["Not at all similar", "Extremely similar"];
 function caseBox(label, text, question, extra = "") {
   return `<div class="${extra || "card"}"><span class="label">${label}</span><span class="text">${esc(text)}</span><span class="q">${esc(question)}</span></div>`;
 }
-function scenarioCards(p) {
-  return caseBox("Target case", TARGET.text, TARGET.question, "card target") +
+function scenarioCards(S, p) {
+  return caseBox("Target case", S.target.text, S.target.question, "card target") +
          caseBox("Source case", p.text, p.question, "card");
 }
 
-/* ============ 3. INIT ============ */
+/* ============ 3. INIT / SAVING ============ */
 // Set this to your deployed Vercel URL, e.g. "https://precedent-study.vercel.app/api/submit".
 // It is not secret. If empty, the page falls back to a local CSV download.
 const RESULTS_ENDPOINT = "";
 const REVIEW_ID = crypto.randomUUID();
 const STARTED_AT = new Date().toISOString();
+const saved = { 1: null, 2: null };   // null = not tried, true/false = result
 
-function buildPayload() {
-  const first = jsPsych.data.get().filter({ task: "precedent" }).values();
-  const review = jsPsych.data.get().filter({ task: "review" }).last(1).values()[0].response;
-  const last = jsPsych.data.get().filter({ task: "llm_likelihood" }).last(1).values()[0].response;
+function buildPayload(n) {
+  const get = task => jsPsych.data.get().filter({ task, study: n });
+  const first = get("precedent").values();
+  const review = get("review").last(1).values()[0].response;
+  const last = get("llm_likelihood").last(1).values()[0].response;
   return {
     review_id: REVIEW_ID,
-    study: STUDY,
+    study: n,
     pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "",
     study_id: jsPsych.data.getURLVariable("STUDY_ID") || "",
     session_id: jsPsych.data.getURLVariable("SESSION_ID") || "",
@@ -273,6 +270,16 @@ function buildPayload() {
   };
 }
 
+// Save one study's responses. Never throws; records success in `saved`.
+async function saveStudy(n) {
+  if (!RESULTS_ENDPOINT) return;
+  try {
+    const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload(n)) });
+    const j = await r.json();
+    saved[n] = r.ok && j.saved === true;
+  } catch (e) { saved[n] = false; }
+}
+
 const jsPsych = initJsPsych({
   show_progress_bar: true,
   message_progress_bar: "Progress",
@@ -281,114 +288,128 @@ const jsPsych = initJsPsych({
     const download = () => jsPsych.data.get().localSave("csv", "precedent_study_" + REVIEW_ID + ".csv");
     if (!RESULTS_ENDPOINT) { download(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
     box("<p>Saving your responses, please do not close this page...</p>");
-    try {
-      const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload()) });
-      const j = await r.json();
-      if (!r.ok || !j.saved) throw Error(j.error || "save failed");
-      box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
-    } catch (e) {
-      box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button id="dl">Download my responses</button>');
-      document.getElementById("dl").onclick = download;
-    }
+    await saveStudy(2);
+    if (saved[1] === false) await saveStudy(1);   // retry once if the first save failed
+    if (saved[1] && saved[2]) return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
+    box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button id="dl">Download my responses</button>');
+    document.getElementById("dl").onclick = download;
   }
 });
-jsPsych.data.addProperties({ study: STUDY, pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
+jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
 
-const order = shuffled(PRECEDENTS);
-const timeline = [];
+/* ============ 4. ONE STUDY'S TIMELINE ============ */
+function buildStudy(n) {
+  const S = STUDIES[n];
+  const order = shuffled(S.precedents);     // fresh random order every load, per study
+  const tl = [];
+  const tag = extra => ({ study: n, ...extra });
 
-/* ============ 4. INSTRUCTIONS ============ */
-timeline.push({
-  type: jsPsychHtmlButtonResponse,
-  stimulus: `<div class="wrap">
+  tl.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: n === 1
+      ? `<div class="wrap">
     <h2>Welcome</h2>
-    <p>In this study you will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
+    <p>This session has <b>two short studies</b> that work the same way. Here is how the first one works.</p>
+    <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
       <li>Use a slider to rate how similar the source case is to the target case in terms of the moral considerations at play. The slider runs from <b style="color:var(--blue)">blue (0, not at all similar)</b> to <b style="color:var(--red)">red (7, extremely similar)</b>.</li>
       <li>Write a short justification, in a sentence or two, explaining your rating.</li>
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
-    <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; the study takes about 10 minutes.</p>
+    <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; each study takes about 10 minutes.</p>
+  </div>`
+      : `<div class="wrap">
+    <h2>Welcome to Study 2</h2>
+    <p>Thank you, Study 1 is complete. Now for the second and final study.</p>
+    <p>It works exactly like the first one, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
+    <ol>
+      <li>Rate each source case's similarity to the target case with the slider (<b style="color:var(--blue)">blue = not at all similar</b>, <b style="color:var(--red)">red = extremely similar</b>).</li>
+      <li>Explain each rating in a sentence or two.</li>
+      <li>Review and, if you like, edit all four answers on a summary page.</li>
+      <li>Answer one last question about using an AI assistant.</li>
+    </ol>
+    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the first study.</p>
   </div>`,
-  choices: ["Continue"]
-});
+    choices: [n === 1 ? "Continue" : "Begin Study 2"],
+    // Study 1's answers are saved as soon as Study 2 begins, so nothing is lost if someone stops here.
+    on_start: () => { if (n === 2) saveStudy(1); },
+    data: tag({ task: "welcome" })
+  });
 
-/* ============ 5. TARGET + TASK ============ */
-timeline.push({
-  type: jsPsychHtmlButtonResponse,
-  stimulus: `<div class="wrap">
+  tl.push({
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `<div class="wrap">
     <h2>The target case</h2>
-    ${caseBox("Target case", TARGET.text, "", "card target")}
-    <p><b>Your task:</b> ${esc(TARGET.question)}</p>
+    ${caseBox("Target case", S.target.text, "", "card target")}
+    <p><b>Your task:</b> ${esc(S.target.question)}</p>
     <p>Keep this case in mind. On the next pages you will compare other situations (source cases) to it. The target case will stay visible at the top of each page.</p>
   </div>`,
-  choices: ["I understand, start"],
-  data: { task: "target_intro" }
-});
+    choices: ["I understand, start"],
+    data: tag({ task: "target_intro" })
+  });
 
-/* ============ 6. ONE SOURCE CASE PER PAGE ============ */
-order.forEach((p, i) => {
-  timeline.push({
-    type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap"><p class="small">Source case ${i + 1} of ${order.length}</p>${scenarioCards(p)}</div>`,
-    html: `<div class="wrap">
+  order.forEach((p, i) => {
+    tl.push({
+      type: jsPsychSurveyHtmlForm,
+      preamble: `<div class="wrap"><p class="small">Study ${n} of 2 &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
+      html: `<div class="wrap">
       <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
       ${sliderHTML("sim", null, ...SIM)}
       <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two)</span></p>
       <textarea name="just" rows="4" required data-sentence placeholder="Briefly explain what is similar or different..."></textarea>
     </div>`,
-    button_label: "Next",
-    on_load: initForm,
-    data: { task: "precedent", pid_item: p.id, condition: p.condition, position: i + 1 }
+      button_label: "Next",
+      on_load: initForm,
+      data: tag({ task: "precedent", pid_item: p.id, condition: p.condition, position: i + 1 })
+    });
   });
-});
 
-/* ============ 7. EDITABLE REVIEW (target in the middle, four cases around it) ============ */
-timeline.push({
-  type: jsPsychSurveyHtmlForm,
-  preamble: `<div class="wrap wide review"><h3>Review your answers</h3>
+  // Editable review: target in the middle, the four source cases around it.
+  tl.push({
+    type: jsPsychSurveyHtmlForm,
+    preamble: `<div class="wrap wide review"><h3>Review your answers</h3>
     <div style="font-size:1em">Change any rating or justification if you like, then press <b>Submit</b>.</div></div>`,
-  // Built dynamically so it can read the answers just given.
-  html: () => {
-    const trials = jsPsych.data.get().filter({ task: "precedent" }).values();
-    const cell = id => {
-      const p = PRECEDENTS.find(x => x.id === id);
-      const t = trials.find(x => x.pid_item === id);
-      return `<div class="cell"><span class="label">Source case</span>
+    html: () => {
+      const trials = jsPsych.data.get().filter({ task: "precedent", study: n }).values();
+      const cell = id => {
+        const p = S.precedents.find(x => x.id === id);
+        const t = trials.find(x => x.pid_item === id);
+        return `<div class="cell"><span class="label">Source case</span>
         <span class="text">${esc(p.text)}</span><span class="q">${esc(p.question)}</span>
         ${sliderHTML("sim_" + id, t.response.sim, ...SIM)}
         <textarea name="just_${id}" rows="2" required data-sentence>${esc(t.response.just)}</textarea>
       </div>`;
-    };
-    return `<div class="wrap wide review"><div class="cross">
+      };
+      return `<div class="wrap wide review"><div class="cross">
       ${REVIEW_TOP.map(cell).join("")}
-      <div class="cell target-cell"><span class="label">Target case</span><span class="text">${esc(TARGET.text)}</span><span class="q">${esc(TARGET.question)}</span></div>
+      <div class="cell target-cell"><span class="label">Target case</span><span class="text">${esc(S.target.text)}</span><span class="q">${esc(S.target.question)}</span></div>
       ${REVIEW_BOTTOM.map(cell).join("")}
     </div></div>`;
-  },
-  button_label: "Submit",
-  on_load: initForm,
-  data: { task: "review" }
-});
+    },
+    button_label: "Submit",
+    on_load: initForm,
+    data: tag({ task: "review" })
+  });
 
-/* ============ 8. LLM LIKELIHOOD ============ */
-timeline.push({
-  type: jsPsychSurveyHtmlForm,
-  preamble: `<div class="wrap"><h2>One last question</h2>
-    ${caseBox("Target case", TARGET.text, TARGET.question, "card target")}</div>`,
-  html: `<div class="wrap">
+  tl.push({
+    type: jsPsychSurveyHtmlForm,
+    preamble: `<div class="wrap"><h2>One last question${n === 1 ? " for Study 1" : ""}</h2>
+    ${caseBox("Target case", S.target.text, S.target.question, "card target")}</div>`,
+    html: `<div class="wrap">
     <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
     ${sliderHTML("llm_likelihood", null, "Not at all likely", "Extremely likely")}
     <p style="margin-top:18px"><b>Anything else you'd like to add? (optional)</b></p>
     <textarea name="comments" rows="3"></textarea>
   </div>`,
-  button_label: "Finish",
-  on_load: initForm,
-  data: { task: "llm_likelihood" }
-});
+    button_label: n === 1 ? "Continue" : "Finish",
+    on_load: initForm,
+    data: tag({ task: "llm_likelihood" })
+  });
+  return tl;
+}
 
-jsPsych.run(timeline);
+jsPsych.run([...buildStudy(1), ...buildStudy(2)]);
 </script>
 </body>
 </html>
