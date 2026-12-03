@@ -116,13 +116,17 @@
 <body>
 <script>
 /* ============ 1. STIMULI ============ */
-const TARGET = {
-  text: "The housekeeping team at Tia's hotel takes turns covering a 3-hour shift on Thanksgiving Day. One team member, Josh, asks Tia, the manager, to switch shifts so he can attend his first Thanksgiving with his partner's family.",
-  question: "Should Tia accommodate Josh's request to be helpful, or stick to the rotation so everyone shares the holiday duty fairly?"
-};
+// Study 1 is the default page; Study 2 is reached with ?study=2 (or study2.html).
+const STUDY = new URLSearchParams(location.search).get("study") === "2" ? 2 : 1;
 
 // `condition` is saved to the data but never shown to participants.
-const PRECEDENTS = [
+const STUDIES = {
+  1: {
+    target: {
+  text: "The housekeeping team at Tia's hotel takes turns covering a 3-hour shift on Thanksgiving Day. One team member, Josh, asks Tia, the manager, to switch shifts so he can attend his first Thanksgiving with his partner's family.",
+  question: "Should Tia accommodate Josh's request to be helpful, or stick to the rotation so everyone shares the holiday duty fairly?"
+},
+    precedents: [
   { id: "near_deep", condition: "near_deep",
     text: "At a furniture store, managed by Daniel, salespeople take equal hourly shifts for unloading deliveries due to a labor shortage. Kiara asks Daniel if she can skip her shift to finish two sales she has lined up for the day.",
     question: "Should Daniel let Kiara skip her turn and ask another salesperson to cover, or have her take her shift as scheduled?" },
@@ -135,7 +139,31 @@ const PRECEDENTS = [
   { id: "far_shallow", condition: "far_shallow",
     text: "Renne commutes by bus along with her 7-month-old baby. One day, the bus is full, and an old man who feels nauseous asks Renne for her seat.",
     question: "Should Renne remain seated so that she can hold her baby safely or give him the seat?" }
-];
+]
+  },
+  2: {
+    target: {
+      text: "At Lucy's restaurant, the servers divide their tips and split them equally every month. One evening, Sherry walks an elderly couple through the menu and explains ingredients in detail. As they pay, the couple hands Sherry a $100 tip and says, \u201CWe'd like you to have this for taking such good care of us.\u201D",
+      question: "Should Sherry add the tip to the pool or keep it to herself as the couple asked?"
+    },
+    precedents: [
+      { id: "near_deep", condition: "near_deep",
+        text: "To boost collaboration among employees, Jeff organizes a team hackathon and announces that everyone on the winning team will receive $5k. Jeff gives an additional $20,000 bonus from his boss to Irina, the winning team lead, for excellent designs.",
+        question: "Should Irina divide the bonus among all teammates equally or retain it herself for leading the team?" },
+      { id: "far_deep", condition: "far_deep",
+        text: "Two friends, Gwen and Ria, decided to split their summer earnings weekly by selling handmade chocolates. Ria fell sick one weekend, so Gwen made and sold the chocolates herself. Gwen asks for a 65% share that week.",
+        question: "Should Ria agree because Gwen did the weekend's work, or stick to their usual 50/50 split?" },
+      { id: "near_shallow", condition: "near_shallow",
+        text: "When Lara arrives late for work, she realizes Ben, her co-worker, covered her shift and missed his own bus back home. Lara wants to give him $60 from her per-day pay to cover his cab fare, but she saved that money for her daughter's toys.",
+        question: "Should Lara share half of her per-day income with Ben?" },
+      { id: "far_shallow", condition: "far_shallow",
+        text: "At an art exhibition, Daniel finds a painting he'd like to buy for his father. It costs $200, and Daniel has $150. His best friend Eric has the remaining $50, but he's set it aside for dinner that evening.",
+        question: "Should Eric give Daniel the $50 to help him buy the painting or keep it for dinner?" }
+    ]
+  }
+};
+const TARGET = STUDIES[STUDY].target;
+const PRECEDENTS = STUDIES[STUDY].precedents;
 // Review-page layout: top row, target in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
 const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
@@ -230,6 +258,7 @@ function buildPayload() {
   const last = jsPsych.data.get().filter({ task: "llm_likelihood" }).last(1).values()[0].response;
   return {
     review_id: REVIEW_ID,
+    study: STUDY,
     pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "",
     study_id: jsPsych.data.getURLVariable("STUDY_ID") || "",
     session_id: jsPsych.data.getURLVariable("SESSION_ID") || "",
@@ -263,7 +292,7 @@ const jsPsych = initJsPsych({
     }
   }
 });
-jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
+jsPsych.data.addProperties({ study: STUDY, pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
 
 const order = shuffled(PRECEDENTS);
 const timeline = [];

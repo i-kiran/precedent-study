@@ -40,8 +40,10 @@ function validate(input) {
       final_sim: rating(r.final_sim), final_just: text(r.final_just)
     });
   }
+  const study = String(b.study);
+  if (!["1", "2"].includes(study)) throw Error("Invalid study");
   return {
-    id, items,
+    id, items, study,
     pid: plain(b.pid), study_id: plain(b.study_id), session_id: plain(b.session_id),
     started_at: plain(b.started_at, 40),
     llm: rating(b.llm_likelihood),
@@ -69,17 +71,17 @@ module.exports = async function handler(req, res) {
   let d;
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
-  const cols = ["review_id", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
+  const cols = ["review_id", "study", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
     "item_id", "position", "initial_similarity_0_7", "initial_justification",
     "final_similarity_0_7", "final_justification", "llm_likelihood_0_7", "comments"];
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
   for (const i of d.items.sort((a, b) => a.position - b.position)) {
-    rows.push([d.id, d.pid, d.study_id, d.session_id, d.started_at, completed,
+    rows.push([d.id, d.study, d.pid, d.study_id, d.session_id, d.started_at, completed,
       i.id, i.position, i.initial_sim, i.initial_just, i.final_sim, i.final_just, d.llm, d.comments].map(csv).join(","));
   }
   const content = Buffer.from(rows.join("\r\n") + "\r\n", "utf8").toString("base64");
-  const url = "https://api.github.com/repos/" + repository + "/contents/responses/" + d.id + ".csv";
+  const url = "https://api.github.com/repos/" + repository + "/contents/responses/study" + d.study + "_" + d.id + ".csv";
   const headers = {
     Accept: "application/vnd.github+json",
     Authorization: "Bearer " + token,
