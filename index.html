@@ -166,6 +166,26 @@ const STUDIES = {
         text: "Divya designs return policies for her new clothing brand. At a staff meeting, she wants to explain her proposed return rules first so the cashiers can point out anything that would be hard to do at the counter. The cashiers want to share their own ideas before hearing hers.",
         question: "Should Divya hear the cashiers' ideas first or share her rules upfront?" }
     ]
+  },
+  4: {
+    target: {
+      text: "Rachel and Ryan ask everyone in their family to ask for consent before hugging their 3-year-old daughter, Maya. This weekend, Ryan's stepmother visited and hugged Maya even when she was crying and running away. Rachel is thinking about texting her husband's stepmother about their rule. Rachel's father-in-law warns that this may cause her to stop visiting Maya.",
+      question: "Should Rachel send the text anyway?"
+    },
+    precedents: [
+      { id: "near_deep", condition: "near_deep",
+        text: "Eli, the 5-year-old son of Miriam and Patrick, doesn't like his hair tied back, and they always ask his caretakers to let him decide his own hairstyle. Before a family lunch, Miriam's sister, Diana, came over and offered to help. Eli shook his head in discomfort, but Diana tied his hair back anyway. Miriam is thinking about calling Diana to remind her that she should let Eli decide. Miriam's father thinks Diana will take it personally and stop visiting Eli on weekends.",
+        question: "Should Miriam call Diana anyway?" },
+      { id: "far_deep", condition: "far_deep",
+        text: "Lena runs a community radio show where people share stories from their lives. Her rule is to air a recording only if the guest says yes. Last week, Rose, a baker, shared a new recipe and asked Lena to keep it off the air. Lena had struggled for a year to find a volunteer, and recently hired a new one. The volunteer played the clip anyway.",
+        question: "Should Lena remind him to get each guest's permission, even if it means he might stop helping with the show?" },
+      { id: "near_shallow", condition: "near_shallow",
+        text: "Jenna's 6-year-old daughter, Tia, asked her aunt to braid her hair for school photos. Jenna recalls that last time the braids were so tight that Tia's head hurt all day. When Jenna mentioned it to her sister, her sister said, \u201CMaybe next time you should do her hair yourself.\u201D",
+        question: "Should Jenna text her sister to ask for looser braids, even if her sister backs out, or stay quiet?" },
+      { id: "far_shallow", condition: "far_shallow",
+        text: "Tenants of Highlander Community enjoy chocolate chip cookies with coffee at monthly gatherings. Greta, the new manager, served blueberry muffins and black tea instead. A few tenants told Mira, their representative, that they missed the cookies and coffee.",
+        question: "Should Mira text Greta to ask her to consider tenant preferences before making a change, or support the new manager's initiative?" }
+    ]
   }
 };
 // Review-page layout: top row, target in the middle, bottom row.
@@ -229,6 +249,8 @@ const RESULTS_ENDPOINT = "";
 const REVIEW_ID = crypto.randomUUID();
 const STARTED_AT = new Date().toISOString();
 const N_STUDIES = Object.keys(STUDIES).length;
+const WORDS = ["", "one", "two", "three", "four", "five"];
+const ORDINAL = ["", "first", "second", "third", "fourth", "fifth"];
 const saved = {};   // study number -> true/false once a save was tried   // null = not tried, true/false = result
 
 function buildPayload(n) {
@@ -293,7 +315,7 @@ function buildStudy(n) {
     stimulus: n === 1
       ? `<div class="wrap">
     <h2>Welcome</h2>
-    <p>This session has <b>three short tasks</b> that work the same way. Here is how the first one works.</p>
+    <p>This session has <b>${WORDS[N_STUDIES]} short tasks</b> that work the same way. Here is how the first one works.</p>
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
@@ -306,7 +328,7 @@ function buildStudy(n) {
   </div>`
       : `<div class="wrap">
     <h2>Welcome to Task ${n}</h2>
-    <p>Thank you, Task ${n - 1} is complete. Now for ${n === N_STUDIES ? "the third and final task" : "the next task"}.</p>
+    <p>Thank you, Task ${n - 1} is complete. Now for ${n === N_STUDIES ? "the " + ORDINAL[n] + " and final task" : "the next task"}.</p>
     <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
     <ol>
       <li>Rate each source case's similarity to the target case with the slider (<b>0 = not at all similar</b>, <b>7 = extremely similar</b>).</li>
