@@ -10,46 +10,39 @@
   <link rel="stylesheet" href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css">
   <style>
     :root {
-      --ink: #1d1b2f; --navy: #24306e; --indigo: #3b3f9e; --paper: #f2f0fa;
-      --blue: #2a5db8; --mid: #efe9df; --red: #d1453b;
-      --teal: #12806f; --green: #5aa646;
-      --target-bg: #e7e3f8; --source-bg: #ffffff;
+      --ink: #111111; --dark: #333333; --mid: #6b6b6b; --light: #d9d9d9; --paper: #f4f4f4;
+      --target-bg: #e6e6e6; --source-bg: #ffffff;
     }
     /* Times New Roman everywhere (overrides jsPsych's default font) */
     *, *::before, *::after { font-family: "Times New Roman", Times, serif !important; }
     body {
       color: var(--ink); font-size: 19px;
-      background:
-        radial-gradient(900px 500px at 5% -10%, rgba(59,63,158,.16), transparent 60%),
-        radial-gradient(800px 500px at 100% 0%, rgba(209,69,59,.12), transparent 60%),
-        radial-gradient(900px 600px at 50% 110%, rgba(18,128,111,.12), transparent 60%),
-        var(--paper);
-      background-attachment: fixed;
+      background: var(--paper);
     }
-    h2, h3 { color: var(--navy); margin: .3em 0; }
+    h2, h3 { color: var(--ink); margin: .3em 0; }
     h2 { font-size: 1.9em; }
     /* wider content so there are fewer empty side margins */
     .wrap { width: min(1100px, 96vw); margin: 0 auto; text-align: left; line-height: 1.5; }
     .wrap.wide { width: min(1400px, 98vw); }
-    .small { font-size: 14px; color: #55597a; }
+    .small { font-size: 14px; color: #555; }
     .wrap ol { padding-left: 1.3em; }
     .wrap li { margin-bottom: .5em; }
     .jspsych-content { max-width: none !important; }
     #jspsych-content { max-width: none !important; width: 100%; }
 
-    /* progress bar: teal -> green (rating sliders use blue -> red) */
+    /* progress bar: grayscale */
     #jspsych-progressbar-container { background: transparent; border: 0; padding: 6px 0; width: min(1100px, 96vw); margin: 0 auto; }
-    #jspsych-progressbar-container span { color: var(--teal); font-size: 14px; }
-    #jspsych-progressbar-outer { background: rgba(18,128,111,.16); border: 0; border-radius: 99px; height: 9px; }
-    #jspsych-progressbar-inner { background: linear-gradient(90deg, var(--teal), var(--green)); border-radius: 99px; }
+    #jspsych-progressbar-container span { color: var(--dark); font-size: 14px; }
+    #jspsych-progressbar-outer { background: var(--light); border: 0; border-radius: 99px; height: 9px; }
+    #jspsych-progressbar-inner { background: var(--mid); border-radius: 99px; }
 
     /* buttons */
     .jspsych-btn, input[type=submit], button#dl {
-      background: linear-gradient(135deg, var(--indigo), var(--navy)); color: #fff; border: 0; border-radius: 99px;
+      background: var(--dark); color: #fff; border: 0; border-radius: 99px;
       padding: 11px 34px; font-size: 18px; cursor: pointer; letter-spacing: .02em;
-      box-shadow: 0 4px 12px rgba(36,48,110,.3); transition: transform .12s;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .12s;
     }
-    .jspsych-btn:hover, input[type=submit]:hover, button#dl:hover { transform: translateY(-1px); background: linear-gradient(135deg, #4a4fb8, var(--navy)); }
+    .jspsych-btn:hover, input[type=submit]:hover, button#dl:hover { transform: translateY(-1px); background: #000; }
 
     /* boxes: simple black outline, plain text (no bold) */
     .card, .cell {
@@ -60,9 +53,8 @@
     .card b, .cell b, .card strong, .cell strong { font-weight: normal; }
     .label {
       display: block; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(0,0,0,.35);
-      font-size: 13px; text-transform: uppercase; letter-spacing: .12em; font-weight: bold; color: var(--navy);
+      font-size: 13px; text-transform: uppercase; letter-spacing: .12em; font-weight: bold; color: var(--ink);
     }
-    .card.target .label, .cell.target-cell .label { color: var(--indigo); }
     .card .text, .cell .text { display: block; }
     .card .q, .cell .q { display: block; margin-top: 6px; font-style: italic; }
 
@@ -81,7 +73,7 @@
     input.sim-slider::-moz-range-track { background: transparent; }
     input.sim-slider.untouched::-webkit-slider-thumb { opacity: 0; }
     input.sim-slider.untouched::-moz-range-thumb { opacity: 0; }
-    .ticks { display: flex; justify-content: space-between; font-size: 12px; color: #5f6280; padding: 0 12px; margin-top: 3px; }
+    .ticks { display: flex; justify-content: space-between; font-size: 12px; color: #555; padding: 0 12px; margin-top: 3px; }
     .anchors { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-top: 3px; }
     .anchors .lo, .anchors .hi { color: var(--ink); font-weight: bold; }
     .anchors .readout {
@@ -93,9 +85,8 @@
       width: 100%; box-sizing: border-box; font-size: 1em; padding: 9px 11px; background: #fff;
       border: 1.5px solid #000; border-radius: 6px;
     }
-    textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(59,63,158,.3); }
-    textarea:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--red); }
-
+    textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+    
     /* review: target in the middle, four source cases around it, sized to fit one screen */
     .review { font-size: clamp(11px, 1.75vh, 15px); line-height: 1.3; }
     .review h3 { font-size: 1.6em; margin: 0 0 .2em; }
