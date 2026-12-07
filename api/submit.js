@@ -14,8 +14,8 @@ function text(v, max = 2000) {
   if (typeof v !== "string" || v.length > max) throw Error("Invalid text field");
   return v;
 }
-function rating(v) {
-  if (!Number.isInteger(v) || v < 0 || v > 7) throw Error("Invalid rating");
+function rating(v, min = 0) {
+  if (!Number.isInteger(v) || v < min || v > 7) throw Error("Invalid rating");
   return v;
 }
 function csv(v) {
@@ -36,8 +36,8 @@ function validate(input) {
     seen.add(r.id); seenPos.add(r.position);
     items.push({
       id: r.id, position: r.position,
-      initial_sim: rating(r.initial_sim), initial_just: text(r.initial_just),
-      final_sim: rating(r.final_sim), final_just: text(r.final_just)
+      initial_sim: rating(r.initial_sim, 1), initial_just: text(r.initial_just),
+      final_sim: rating(r.final_sim, 1), final_just: text(r.final_just)
     });
   }
   const study = String(b.study);
@@ -72,8 +72,8 @@ module.exports = async function handler(req, res) {
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
   const cols = ["review_id", "study", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
-    "item_id", "position", "initial_similarity_0_7", "initial_justification",
-    "final_similarity_0_7", "final_justification", "llm_likelihood_0_7", "comments"];
+    "item_id", "position", "initial_weight_1_7", "initial_justification",
+    "final_weight_1_7", "final_justification", "llm_likelihood_0_7", "comments"];
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
   for (const i of d.items.sort((a, b) => a.position - b.position)) {

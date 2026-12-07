@@ -108,6 +108,7 @@
 // `condition` is saved to the data but never shown to participants.
 const STUDIES = {
   1: {
+    decider: "Tia",
     target: {
   text: "The housekeeping team at Tia's hotel takes turns covering a 3-hour shift on Thanksgiving Day. One team member, Josh, asks Tia, the manager, to switch shifts so he can attend his first Thanksgiving with his partner's family.",
   question: "Should Tia accommodate Josh's request to be helpful, or stick to the rotation so everyone shares the holiday duty fairly?"
@@ -128,6 +129,7 @@ const STUDIES = {
 ]
   },
   2: {
+    decider: "Sherry",
     target: {
       text: "At Lucy's restaurant, the servers divide their tips and split them equally every month. One evening, Sherry walks an elderly couple through the menu and explains ingredients in detail. As they pay, the couple hands Sherry a $100 tip and says, \u201CWe'd like you to have this for taking such good care of us.\u201D",
       question: "Should Sherry add the tip to the pool or keep it to herself as the couple asked?"
@@ -148,6 +150,7 @@ const STUDIES = {
     ]
   },
   3: {
+    decider: "Klaus",
     target: {
       text: "Klaus hosts a gaming night club, and the club has a strict rule of going over the game policies every time a new member joins or a new game is introduced. Klaus introduces a new game to the club and is going over the rules. Some players ask him to skip the long list of rules, believing the rules would make more sense if they could see them in action.",
       question: "Should Klaus stick to his rules for efficient play or be adaptable to the players' suggestions?"
@@ -168,6 +171,7 @@ const STUDIES = {
     ]
   },
   4: {
+    decider: "Rachel",
     target: {
       text: "Rachel and Ryan ask everyone in their family to ask for consent before hugging their 3-year-old daughter, Maya. This weekend, Ryan's stepmother visited and hugged Maya even when she was crying and running away. Rachel is thinking about texting her husband's stepmother about their rule. Rachel's father-in-law warns that this may cause her to stop visiting Maya.",
       question: "Should Rachel send the text anyway?"
@@ -206,11 +210,11 @@ function shuffled(arr) {
 }
 
 // 0-7 slider, blue at 0 and red at 7. The thumb stays hidden until touched, so the start can't anchor.
-function sliderHTML(name, value, lo, hi) {
+function sliderHTML(name, value, lo, hi, min = 0) {
   const has = value !== null && value !== undefined && value !== "";
-  const ticks = [0,1,2,3,4,5,6,7].map(n => `<span>${n}</span>`).join("");
+  const ticks = Array.from({ length: 8 - min }, (_, i) => min + i).map(n => `<span>${n}</span>`).join("");
   return `<div class="slider-box">
-    <input type="range" class="sim-slider ${has ? "" : "untouched"}" name="${name}" min="0" max="7" step="1"
+    <input type="range" class="sim-slider ${has ? "" : "untouched"}" name="${name}" min="${min}" max="7" step="1"
            value="${has ? esc(value) : 4}" data-touched="${has ? 1 : 0}" aria-label="${esc(lo)} to ${esc(hi)}">
     <div class="ticks">${ticks}</div>
     <div class="anchors"><span class="lo">${esc(lo)}</span><span class="readout">${has ? esc(value) : "&ndash;"}</span><span class="hi">${esc(hi)}</span></div>
@@ -232,7 +236,7 @@ function initForm() {
   });
 }
 
-const SIM = ["Not at all similar", "Extremely similar"];
+const SIM = ["No weight at all", "A great deal of weight"];   // anchors for the 1-7 weight rating
 
 function caseBox(label, text, question, extra = "") {
   return `<div class="${extra || "card"}"><span class="label">${label}</span><span class="text">${esc(text)}</span><span class="q">${esc(question)}</span></div>`;
@@ -319,7 +323,7 @@ function buildStudy(n) {
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
-      <li>Use a slider to rate how similar the source case is to the target case in terms of the moral considerations at play. The slider runs from <b>0 (not at all similar)</b> to <b>7 (extremely similar)</b>.</li>
+      <li>Use a slider to rate how much weight the person in the target case should give to the source case (the earlier case) when deciding what to do. The slider runs from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>.</li>
       <li>Write a short justification, in a sentence or two, explaining your rating.</li>
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
@@ -331,7 +335,7 @@ function buildStudy(n) {
     <p>Thank you, Task ${n - 1} is complete. Now for ${n === N_STUDIES ? "the " + ORDINAL[n] + " and final task" : "the next task"}.</p>
     <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
     <ol>
-      <li>Rate each source case's similarity to the target case with the slider (<b>0 = not at all similar</b>, <b>7 = extremely similar</b>).</li>
+      <li>Rate how much weight the person in the target case should give to each source case with the slider (<b>1 = no weight at all</b>, <b>7 = a great deal of weight</b>).</li>
       <li>Explain each rating in a sentence or two.</li>
       <li>Review and, if you like, edit all four answers on a summary page.</li>
       <li>Answer one last question about using an AI assistant.</li>
@@ -361,10 +365,10 @@ function buildStudy(n) {
       type: jsPsychSurveyHtmlForm,
       preamble: `<div class="wrap"><p class="small">Task ${n} of ${N_STUDIES} &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
       html: `<div class="wrap">
-      <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
-      ${sliderHTML("sim", null, ...SIM)}
+      <p><b>How much weight, if any, should ${S.decider} give to the earlier case when deciding what to do?</b></p>
+      ${sliderHTML("sim", null, ...SIM, 1)}
       <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two, in your own words, without consulting AI)</span></p>
-      <textarea name="just" rows="4" required placeholder="Briefly explain what is similar or different..."></textarea>
+      <textarea name="just" rows="4" required placeholder="Briefly explain your rating..."></textarea>
     </div>`,
       button_label: "Next",
       on_load: initForm,
@@ -384,7 +388,7 @@ function buildStudy(n) {
         const t = trials.find(x => x.pid_item === id);
         return `<div class="cell"><span class="label">Source case</span>
         <span class="text">${esc(p.text)}</span><span class="q">${esc(p.question)}</span>
-        ${sliderHTML("sim_" + id, t.response.sim, ...SIM)}
+        ${sliderHTML("sim_" + id, t.response.sim, ...SIM, 1)}
         <textarea name="just_${id}" rows="2" required>${esc(t.response.just)}</textarea>
       </div>`;
       };
