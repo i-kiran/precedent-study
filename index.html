@@ -194,28 +194,6 @@ function shuffled(arr) {
   return a;
 }
 
-// Rough check that a justification is a real sentence and not keyboard mashing.
-// Returns "" if OK, otherwise a message for the participant.
-const COMMON = new Set(("the a an and or but if so because as of to in on at for with from by is are was were be been am it its " +
-  "this that these those they them their he she him her his hers we you i my our your not no do does did have has had can could " +
-  "should would will may might more less than then both each same different similar who what when which how why also very too " +
-  "turn turns shift help fair fairly rule work people person case situation").split(" "));
-function checkSentence(raw) {
-  const t = raw.trim();
-  const words = t.toLowerCase().split(/\s+/).map(w => w.replace(/^[^a-z']+|[^a-z']+$/g, "")).filter(Boolean);
-  const msg = "Please explain your rating in a complete sentence or two (at least 6 real words).";
-  if (t.length < 30 || words.length < 6) return msg;
-  if (/(.)\1{3,}/i.test(t)) return msg;                                  // aaaa
-  const alpha = words.filter(w => /^[a-z']+$/.test(w));
-  if (alpha.length < words.length * 0.85) return msg;                     // mostly numbers/symbols
-  const bad = alpha.filter(w => !/[aeiouy]/.test(w) || /[^aeiouy' ]{6,}/.test(w)).length;
-  if (bad > alpha.length * 0.2) return msg;                               // unpronounceable words
-  const common = alpha.filter(w => COMMON.has(w)).length;
-  if (common < Math.max(2, alpha.length * 0.2)) return msg;               // real prose has many function words
-  if (new Set(alpha).size < alpha.length * 0.6) return msg;               // repeated words
-  return "";
-}
-
 // 0-7 slider, blue at 0 and red at 7. The thumb stays hidden until touched, so the start can't anchor.
 function sliderHTML(name, value, lo, hi) {
   const has = value !== null && value !== undefined && value !== "";
@@ -228,7 +206,7 @@ function sliderHTML(name, value, lo, hi) {
   </div>`;
 }
 
-// Wire up sliders (must be moved) and justification boxes (must look like a sentence).
+// Wire up sliders (each must be moved before continuing).
 function initForm() {
   document.querySelectorAll("input.sim-slider").forEach(el => {
     const readout = el.closest(".slider-box").querySelector(".readout");
@@ -240,11 +218,6 @@ function initForm() {
     };
     if (el.dataset.touched !== "1") el.setCustomValidity("Please move the slider to give a rating.");
     ["input", "change", "pointerdown", "keydown"].forEach(ev => el.addEventListener(ev, touch));
-  });
-  document.querySelectorAll("textarea[data-sentence]").forEach(el => {
-    const run = () => el.setCustomValidity(checkSentence(el.value));
-    run();
-    el.addEventListener("input", run);
   });
 }
 
@@ -377,7 +350,7 @@ function buildStudy(n) {
       <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
       ${sliderHTML("sim", null, ...SIM)}
       <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two)</span></p>
-      <textarea name="just" rows="4" required data-sentence placeholder="Briefly explain what is similar or different..."></textarea>
+      <textarea name="just" rows="4" required placeholder="Briefly explain what is similar or different..."></textarea>
     </div>`,
       button_label: "Next",
       on_load: initForm,
@@ -398,7 +371,7 @@ function buildStudy(n) {
         return `<div class="cell"><span class="label">Source case</span>
         <span class="text">${esc(p.text)}</span><span class="q">${esc(p.question)}</span>
         ${sliderHTML("sim_" + id, t.response.sim, ...SIM)}
-        <textarea name="just_${id}" rows="2" required data-sentence>${esc(t.response.just)}</textarea>
+        <textarea name="just_${id}" rows="2" required>${esc(t.response.just)}</textarea>
       </div>`;
       };
       return `<div class="wrap wide review"><div class="cross">
