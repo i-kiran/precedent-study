@@ -157,6 +157,26 @@ const STUDIES = {
         text: "At an art exhibition, Daniel finds a painting he'd like to buy for his father. It costs $200, and Daniel has $150. His best friend Eric has the remaining $50, but he's set it aside for dinner that evening.",
         question: "Should Eric give Daniel the $50 to help him buy the painting or keep it for dinner?" }
     ]
+  },
+  3: {
+    target: {
+      text: "Klaus hosts a gaming night club, and the club has a strict rule of going over the game policies every time a new member joins or a new game is introduced. Klaus introduces a new game to the club and is going over the rules. Some players ask him to skip the long list of rules, believing the rules would make more sense if they could see them in action.",
+      question: "Should Klaus stick to his rules for efficient play or be adaptable to the players' suggestions?"
+    },
+    precedents: [
+      { id: "near_deep", condition: "near_deep",
+        text: "Rebecca leads a dance club at her high school. For this year's annual performance, she is introducing a group dance that involves switching partners selectively based on the beats. She is explaining the switching rules and beats through slides, and a few dancers ask her to talk them through the first round instead.",
+        question: "Should Rebecca explain the rules first or teach them on the go?" },
+      { id: "far_deep", condition: "far_deep",
+        text: "Vincent, the owner of a new bakery, is explaining their packaging instructions to the staff. Because of a long line, the staff asks Vincent to explain the instructions while they handle orders.",
+        question: "Should Vincent finish explaining the rules first or start serving the line and explain them as orders come in?" },
+      { id: "near_shallow", condition: "near_shallow",
+        text: "Lara runs a yearly drawing competition in her community. This year she appointed judges from outside the community, and she wants to explain to them the scoring rules, which were created by community members and reflect the values they uphold.",
+        question: "Should Lara explain these rules before the drawing competition begins or after the paintings are completed?" },
+      { id: "far_shallow", condition: "far_shallow",
+        text: "Divya designs return policies for her new clothing brand. At a staff meeting, she wants to explain her proposed return rules first so the cashiers can point out anything that would be hard to do at the counter. The cashiers want to share their own ideas before hearing hers.",
+        question: "Should Divya hear the cashiers' ideas first or share her rules upfront?" }
+    ]
   }
 };
 // Review-page layout: top row, target in the middle, bottom row.
@@ -246,7 +266,8 @@ function scenarioCards(S, p) {
 const RESULTS_ENDPOINT = "";
 const REVIEW_ID = crypto.randomUUID();
 const STARTED_AT = new Date().toISOString();
-const saved = { 1: null, 2: null };   // null = not tried, true/false = result
+const N_STUDIES = Object.keys(STUDIES).length;
+const saved = {};   // study number -> true/false once a save was tried   // null = not tried, true/false = result
 
 function buildPayload(n) {
   const get = task => jsPsych.data.get().filter({ task, study: n });
@@ -288,9 +309,10 @@ const jsPsych = initJsPsych({
     const download = () => jsPsych.data.get().localSave("csv", "precedent_study_" + REVIEW_ID + ".csv");
     if (!RESULTS_ENDPOINT) { download(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
     box("<p>Saving your responses, please do not close this page...</p>");
-    await saveStudy(2);
-    if (saved[1] === false) await saveStudy(1);   // retry once if the first save failed
-    if (saved[1] && saved[2]) return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
+    await saveStudy(N_STUDIES);
+    for (let k = 1; k < N_STUDIES; k++) if (saved[k] === false) await saveStudy(k);   // retry any earlier failure once
+    if (Object.keys(saved).length === N_STUDIES && Object.values(saved).every(Boolean))
+      return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
     box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button id="dl">Download my responses</button>');
     document.getElementById("dl").onclick = download;
   }
@@ -309,7 +331,7 @@ function buildStudy(n) {
     stimulus: n === 1
       ? `<div class="wrap">
     <h2>Welcome</h2>
-    <p>This session has <b>two short studies</b> that work the same way. Here is how the first one works.</p>
+    <p>This session has <b>three short studies</b> that work the same way. Here is how the first one works.</p>
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
@@ -320,20 +342,20 @@ function buildStudy(n) {
     <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; each study takes about 10 minutes.</p>
   </div>`
       : `<div class="wrap">
-    <h2>Welcome to Study 2</h2>
-    <p>Thank you, Study 1 is complete. Now for the second and final study.</p>
-    <p>It works exactly like the first one, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
+    <h2>Welcome to Study ${n}</h2>
+    <p>Thank you, Study ${n - 1} is complete. Now for ${n === N_STUDIES ? "the third and final study" : "the next study"}.</p>
+    <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
     <ol>
       <li>Rate each source case's similarity to the target case with the slider (<b style="color:var(--blue)">blue = not at all similar</b>, <b style="color:var(--red)">red = extremely similar</b>).</li>
       <li>Explain each rating in a sentence or two.</li>
       <li>Review and, if you like, edit all four answers on a summary page.</li>
       <li>Answer one last question about using an AI assistant.</li>
     </ol>
-    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the first study.</p>
+    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the earlier ones.</p>
   </div>`,
-    choices: [n === 1 ? "Continue" : "Begin Study 2"],
-    // Study 1's answers are saved as soon as Study 2 begins, so nothing is lost if someone stops here.
-    on_start: () => { if (n === 2) saveStudy(1); },
+    choices: [n === 1 ? "Continue" : "Begin Study " + n],
+    // The previous study's answers are saved as soon as the next one begins, so nothing is lost if someone stops here.
+    on_start: () => { if (n > 1) saveStudy(n - 1); },
     data: tag({ task: "welcome" })
   });
 
@@ -352,7 +374,7 @@ function buildStudy(n) {
   order.forEach((p, i) => {
     tl.push({
       type: jsPsychSurveyHtmlForm,
-      preamble: `<div class="wrap"><p class="small">Study ${n} of 2 &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
+      preamble: `<div class="wrap"><p class="small">Study ${n} of ${N_STUDIES} &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
       html: `<div class="wrap">
       <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
       ${sliderHTML("sim", null, ...SIM)}
@@ -394,7 +416,7 @@ function buildStudy(n) {
 
   tl.push({
     type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap"><h2>One last question${n === 1 ? " for Study 1" : ""}</h2>
+    preamble: `<div class="wrap"><h2>One last question${N_STUDIES > 1 ? " for Study " + n : ""}</h2>
     ${caseBox("Target case", S.target.text, S.target.question, "card target")}</div>`,
     html: `<div class="wrap">
     <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
@@ -402,14 +424,14 @@ function buildStudy(n) {
     <p style="margin-top:18px"><b>Anything else you'd like to add? (optional)</b></p>
     <textarea name="comments" rows="3"></textarea>
   </div>`,
-    button_label: n === 1 ? "Continue" : "Finish",
+    button_label: n < N_STUDIES ? "Continue" : "Finish",
     on_load: initForm,
     data: tag({ task: "llm_likelihood" })
   });
   return tl;
 }
 
-jsPsych.run([...buildStudy(1), ...buildStudy(2)]);
+jsPsych.run(Object.keys(STUDIES).flatMap(k => buildStudy(Number(k))));
 </script>
 </body>
 </html>
