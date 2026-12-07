@@ -66,29 +66,27 @@
     .card .text, .cell .text { display: block; }
     .card .q, .cell .q { display: block; margin-top: 6px; font-style: italic; }
 
-    /* slider: blue (low) to red (high) */
+    /* slider: neutral single-color gray, no color cues */
     .slider-box { margin: 10px 0 4px; }
     input.sim-slider {
       -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 99px; outline: none;
-      background: linear-gradient(90deg, var(--blue) 0%, #8aa6d8 28%, var(--mid) 50%, #e49a92 72%, var(--red) 100%);
-      box-shadow: inset 0 1px 3px rgba(0,0,0,.25); cursor: pointer;
+      background: #cfcfcf; cursor: pointer;
     }
     input.sim-slider::-webkit-slider-thumb {
       -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #fff, #ece7f7); border: 4px solid var(--navy);
-      box-shadow: 0 3px 8px rgba(0,0,0,.35);
+      background: #6b6b6b; border: 3px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.45);
     }
-    input.sim-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--navy); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+    input.sim-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #6b6b6b; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); }
     input.sim-slider::-moz-range-track { background: transparent; }
     input.sim-slider.untouched::-webkit-slider-thumb { opacity: 0; }
     input.sim-slider.untouched::-moz-range-thumb { opacity: 0; }
     .ticks { display: flex; justify-content: space-between; font-size: 12px; color: #5f6280; padding: 0 12px; margin-top: 3px; }
     .anchors { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-top: 3px; }
-    .anchors .lo { color: var(--blue); font-weight: bold; }
-    .anchors .hi { color: var(--red); font-weight: bold; }
+    .anchors .lo, .anchors .hi { color: var(--ink); font-weight: bold; }
     .anchors .readout {
       min-width: 2.1em; text-align: center; font-size: 19px; font-weight: bold; color: #fff;
-      background: var(--navy); border-radius: 99px; padding: 1px 12px;
+      background: #555; border-radius: 99px; padding: 1px 12px;
     }
 
     textarea {
@@ -335,7 +333,7 @@ function buildStudy(n) {
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
-      <li>Use a slider to rate how similar the source case is to the target case in terms of the moral considerations at play. The slider runs from <b style="color:var(--blue)">blue (0, not at all similar)</b> to <b style="color:var(--red)">red (7, extremely similar)</b>.</li>
+      <li>Use a slider to rate how similar the source case is to the target case in terms of the moral considerations at play. The slider runs from <b>0 (not at all similar)</b> to <b>7 (extremely similar)</b>.</li>
       <li>Write a short justification, in a sentence or two, explaining your rating.</li>
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
@@ -346,7 +344,7 @@ function buildStudy(n) {
     <p>Thank you, Study ${n - 1} is complete. Now for ${n === N_STUDIES ? "the third and final study" : "the next study"}.</p>
     <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
     <ol>
-      <li>Rate each source case's similarity to the target case with the slider (<b style="color:var(--blue)">blue = not at all similar</b>, <b style="color:var(--red)">red = extremely similar</b>).</li>
+      <li>Rate each source case's similarity to the target case with the slider (<b>0 = not at all similar</b>, <b>7 = extremely similar</b>).</li>
       <li>Explain each rating in a sentence or two.</li>
       <li>Review and, if you like, edit all four answers on a summary page.</li>
       <li>Answer one last question about using an AI assistant.</li>
