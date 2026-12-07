@@ -302,7 +302,7 @@ function buildStudy(n) {
     stimulus: n === 1
       ? `<div class="wrap">
     <h2>Welcome</h2>
-    <p>This session has <b>three short studies</b> that work the same way. Here is how the first one works.</p>
+    <p>This session has <b>three short tasks</b> that work the same way. Here is how the first one works.</p>
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
@@ -310,11 +310,12 @@ function buildStudy(n) {
       <li>Write a short justification, in a sentence or two, explaining your rating.</li>
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
-    <p class="small">There are no right or wrong answers. We are interested in your own judgment. Please take your time; each study takes about 10 minutes.</p>
+    <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people for this study.</b> We are interested in your own judgment.</p>
+    <p class="small">There are no right or wrong answers. Please take your time; each task takes about 10 minutes.</p>
   </div>`
       : `<div class="wrap">
-    <h2>Welcome to Study ${n}</h2>
-    <p>Thank you, Study ${n - 1} is complete. Now for ${n === N_STUDIES ? "the third and final study" : "the next study"}.</p>
+    <h2>Welcome to Task ${n}</h2>
+    <p>Thank you, Task ${n - 1} is complete. Now for ${n === N_STUDIES ? "the third and final task" : "the next task"}.</p>
     <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new target case</b> and <b>four new source cases</b>. As before, you will:</p>
     <ol>
       <li>Rate each source case's similarity to the target case with the slider (<b>0 = not at all similar</b>, <b>7 = extremely similar</b>).</li>
@@ -322,9 +323,9 @@ function buildStudy(n) {
       <li>Review and, if you like, edit all four answers on a summary page.</li>
       <li>Answer one last question about using an AI assistant.</li>
     </ol>
-    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the earlier ones.</p>
+    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the earlier ones. As before, please do not consult AI tools or other people.</p>
   </div>`,
-    choices: [n === 1 ? "Continue" : "Begin Study " + n],
+    choices: [n === 1 ? "Continue" : "Begin Task " + n],
     // The previous study's answers are saved as soon as the next one begins, so nothing is lost if someone stops here.
     on_start: () => { if (n > 1) saveStudy(n - 1); },
     data: tag({ task: "welcome" })
@@ -345,11 +346,11 @@ function buildStudy(n) {
   order.forEach((p, i) => {
     tl.push({
       type: jsPsychSurveyHtmlForm,
-      preamble: `<div class="wrap"><p class="small">Study ${n} of ${N_STUDIES} &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
+      preamble: `<div class="wrap"><p class="small">Task ${n} of ${N_STUDIES} &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
       html: `<div class="wrap">
       <p><b>How similar is the source case to the target case, in terms of the moral considerations at play?</b></p>
       ${sliderHTML("sim", null, ...SIM)}
-      <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two)</span></p>
+      <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two, in your own words, without consulting AI)</span></p>
       <textarea name="just" rows="4" required placeholder="Briefly explain what is similar or different..."></textarea>
     </div>`,
       button_label: "Next",
@@ -387,7 +388,7 @@ function buildStudy(n) {
 
   tl.push({
     type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap"><h2>One last question${N_STUDIES > 1 ? " for Study " + n : ""}</h2>
+    preamble: `<div class="wrap"><h2>One last question${N_STUDIES > 1 ? " for Task " + n : ""}</h2>
     ${caseBox("Target case", S.target.text, S.target.question, "card target")}</div>`,
     html: `<div class="wrap">
     <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
