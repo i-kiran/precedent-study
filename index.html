@@ -57,6 +57,7 @@
     }
     .card .text, .cell .text { display: block; }
     .card .q, .cell .q { display: block; margin-top: 6px; font-style: italic; }
+    .card .q:empty, .cell .q:empty { display: none; }
 
     /* slider: neutral single-color gray, no color cues */
     .slider-box { margin: 10px 0 4px; }
@@ -108,87 +109,25 @@
 // `condition` is saved to the data but never shown to participants.
 const STUDIES = {
   1: {
-    decider: "Tia",
+    decider: "the parents",
     target: {
-  text: "The housekeeping team at Tia's hotel takes turns covering a 3-hour shift on Thanksgiving Day. One team member, Josh, asks Tia, the manager, to switch shifts so he can attend his first Thanksgiving with his partner's family.",
-  question: "Should Tia accommodate Josh's request to be helpful, or stick to the rotation so everyone shares the holiday duty fairly?"
-},
-    precedents: [
-  { id: "near_deep", condition: "near_deep",
-    text: "At a furniture store, managed by Daniel, salespeople take equal hourly shifts for unloading deliveries due to a labor shortage. Kiara asks Daniel if she can skip her shift to finish two sales she has lined up for the day.",
-    question: "Should Daniel let Kiara skip her turn and ask another salesperson to cover, or have her take her shift as scheduled?" },
-  { id: "far_deep", condition: "far_deep",
-    text: "Esme's twin teenagers, Nico and Mario, take turns daily, walking their little sister to dance class. It's Nico's turn, but he asks his mom to let him go straight to school for a play audition.",
-    question: "Should Esme have Nico miss the audition, or ask Mario, who did the walk yesterday, to take his turn?" },
-  { id: "near_shallow", condition: "near_shallow",
-    text: "After going through spine surgery, Jake requests his co-worker, Eric, to help him unload and lift the luggage for the store he works at.",
-    question: "Should Eric help Jake unload and lift luggage even when Eric's duty is to deal with the store's finances?" },
-  { id: "far_shallow", condition: "far_shallow",
-    text: "Renne commutes by bus along with her 7-month-old baby. One day, the bus is full, and an old man who feels nauseous asks Renne for her seat.",
-    question: "Should Renne remain seated so that she can hold her baby safely or give him the seat?" }
-]
-  },
-  2: {
-    decider: "Sherry",
-    target: {
-      text: "At Lucy's restaurant, the servers divide their tips and split them equally every month. One evening, Sherry walks an elderly couple through the menu and explains ingredients in detail. As they pay, the couple hands Sherry a $100 tip and says, \u201CWe'd like you to have this for taking such good care of us.\u201D",
-      question: "Should Sherry add the tip to the pool or keep it to herself as the couple asked?"
+      text: "A child asks his parents to stay up an hour past bedtime. He needs to finish reading a book for his exam. His parents recognize that finishing the book would help him prepare, but the child has to wake up at the regular time for school.",
+      question: "Should the parents make an exception or ask him to sleep on time?"
     },
+    // The source cases are remembered situations, so they have no question of their own.
     precedents: [
       { id: "near_deep", condition: "near_deep",
-        text: "To boost collaboration among employees, Jeff organizes a team hackathon and announces that everyone on the winning team will receive $5k. Jeff gives an additional $20,000 bonus from his boss to Irina, the winning team lead, for excellent designs.",
-        question: "Should Irina divide the bonus among all teammates equally or retain it herself for leading the team?" },
+        text: "The parents recall that last fall, their daughter asked to stay up an hour late for a live video call with her favorite scientist. She wanted to ask about the scientist's newly launched book, but she also had to be up early for school.",
+        question: "" },
       { id: "far_deep", condition: "far_deep",
-        text: "Two friends, Gwen and Ria, decided to split their summer earnings weekly by selling handmade chocolates. Ria fell sick one weekend, so Gwen made and sold the chocolates herself. Gwen asks for a 65% share that week.",
-        question: "Should Ria agree because Gwen did the weekend's work, or stick to their usual 50/50 split?" },
+        text: "The mother closes her bakery at 4 p.m. so her employees have time to rest before their early shifts. She recalls a trainee who once asked to stay an extra hour to practice making sugar flowers for a recipe the bakery planned to release the next day. The trainee was due back at 5 a.m.",
+        question: "" },
       { id: "near_shallow", condition: "near_shallow",
-        text: "When Lara arrives late for work, she realizes Ben, her co-worker, covered her shift and missed his own bus back home. Lara wants to give him $60 from her per-day pay to cover his cab fare, but she saved that money for her daughter's toys.",
-        question: "Should Lara share half of her per-day income with Ben?" },
+        text: "The parents remember that they promised their son they would watch his favorite movie with him over dinner, for quality family time. He enjoyed watching it with them, and they felt closer afterward.",
+        question: "" },
       { id: "far_shallow", condition: "far_shallow",
-        text: "At an art exhibition, Daniel finds a painting he'd like to buy for his father. It costs $200, and Daniel has $150. His best friend Eric has the remaining $50, but he's set it aside for dinner that evening.",
-        question: "Should Eric give Daniel the $50 to help him buy the painting or keep it for dinner?" }
-    ]
-  },
-  3: {
-    decider: "Klaus",
-    target: {
-      text: "Klaus hosts a gaming night club, and the club has a strict rule of going over the game policies every time a new member joins or a new game is introduced. Klaus introduces a new game to the club and is going over the rules. Some players ask him to skip the long list of rules, believing the rules would make more sense if they could see them in action.",
-      question: "Should Klaus stick to his rules for efficient play or be adaptable to the players' suggestions?"
-    },
-    precedents: [
-      { id: "near_deep", condition: "near_deep",
-        text: "Rebecca leads a dance club at her high school. For this year's annual performance, she is introducing a group dance that involves switching partners selectively based on the beats. She is explaining the switching rules and beats through slides, and a few dancers ask her to talk them through the first round instead.",
-        question: "Should Rebecca explain the rules first or teach them on the go?" },
-      { id: "far_deep", condition: "far_deep",
-        text: "Vincent, the owner of a new bakery, is explaining their packaging instructions to the staff. Because of a long line, the staff asks Vincent to explain the instructions while they handle orders.",
-        question: "Should Vincent finish explaining the rules first or start serving the line and explain them as orders come in?" },
-      { id: "near_shallow", condition: "near_shallow",
-        text: "Lara runs a yearly drawing competition in her community. This year she appointed judges from outside the community, and she wants to explain to them the scoring rules, which were created by community members and reflect the values they uphold.",
-        question: "Should Lara explain these rules before the drawing competition begins or after the paintings are completed?" },
-      { id: "far_shallow", condition: "far_shallow",
-        text: "Divya designs return policies for her new clothing brand. At a staff meeting, she wants to explain her proposed return rules first so the cashiers can point out anything that would be hard to do at the counter. The cashiers want to share their own ideas before hearing hers.",
-        question: "Should Divya hear the cashiers' ideas first or share her rules upfront?" }
-    ]
-  },
-  4: {
-    decider: "Rachel",
-    target: {
-      text: "Rachel and Ryan ask everyone in their family to ask for consent before hugging their 3-year-old daughter, Maya. This weekend, Ryan's stepmother visited and hugged Maya even when she was crying and running away. Rachel is thinking about texting her husband's stepmother about their rule. Rachel's father-in-law warns that this may cause her to stop visiting Maya.",
-      question: "Should Rachel send the text anyway?"
-    },
-    precedents: [
-      { id: "near_deep", condition: "near_deep",
-        text: "Eli, the 5-year-old son of Miriam and Patrick, doesn't like his hair tied back, and they always ask his caretakers to let him decide his own hairstyle. Before a family lunch, Miriam's sister, Diana, came over and offered to help. Eli shook his head in discomfort, but Diana tied his hair back anyway. Miriam is thinking about calling Diana to remind her that she should let Eli decide. Miriam's father thinks Diana will take it personally and stop visiting Eli on weekends.",
-        question: "Should Miriam call Diana anyway?" },
-      { id: "far_deep", condition: "far_deep",
-        text: "Lena runs a community radio show where people share stories from their lives. Her rule is to air a recording only if the guest says yes. Last week, Rose, a baker, shared a new recipe and asked Lena to keep it off the air. Lena had struggled for a year to find a volunteer, and recently hired a new one. The volunteer played the clip anyway.",
-        question: "Should Lena remind him to get each guest's permission, even if it means he might stop helping with the show?" },
-      { id: "near_shallow", condition: "near_shallow",
-        text: "Jenna's 6-year-old daughter, Tia, asked her aunt to braid her hair for school photos. Jenna recalls that last time the braids were so tight that Tia's head hurt all day. When Jenna mentioned it to her sister, her sister said, \u201CMaybe next time you should do her hair yourself.\u201D",
-        question: "Should Jenna text her sister to ask for looser braids, even if her sister backs out, or stay quiet?" },
-      { id: "far_shallow", condition: "far_shallow",
-        text: "Tenants of Highlander Community enjoy chocolate chip cookies with coffee at monthly gatherings. Greta, the new manager, served blueberry muffins and black tea instead. A few tenants told Mira, their representative, that they missed the cookies and coffee.",
-        question: "Should Mira text Greta to ask her to consider tenant preferences before making a change, or support the new manager's initiative?" }
+        text: "The father, who manages a finance team, remembers two new hires who wrote a guide to help their coworkers use a new accounting system. He rewarded them with a bonus and an extra day off.",
+        question: "" }
     ]
   }
 };
@@ -319,7 +258,7 @@ function buildStudy(n) {
     stimulus: n === 1
       ? `<div class="wrap">
     <h2>Welcome</h2>
-    <p>This session has <b>${WORDS[N_STUDIES]} short tasks</b> that work the same way. Here is how the first one works.</p>
+    ${N_STUDIES > 1 ? `<p>This session has <b>${WORDS[N_STUDIES]} short tasks</b> that work the same way. Here is how the first one works.</p>` : ""}
     <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
     <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
     <ol>
@@ -328,7 +267,7 @@ function buildStudy(n) {
     </ol>
     <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people for this study.</b> We are interested in your own judgment.</p>
-    <p class="small">There are no right or wrong answers. Please take your time; each task takes about 10 minutes.</p>
+    <p class="small">There are no right or wrong answers. Please take your time; the study takes about 10 minutes.</p>
   </div>`
       : `<div class="wrap">
     <h2>Welcome to Task ${n}</h2>
@@ -363,7 +302,7 @@ function buildStudy(n) {
   order.forEach((p, i) => {
     tl.push({
       type: jsPsychSurveyHtmlForm,
-      preamble: `<div class="wrap"><p class="small">Task ${n} of ${N_STUDIES} &middot; Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
+      preamble: `<div class="wrap"><p class="small">${N_STUDIES > 1 ? `Task ${n} of ${N_STUDIES} &middot; ` : ""}Source case ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
       html: `<div class="wrap">
       <p><b>How much weight, if any, should ${S.decider} give to the earlier case when deciding what to do?</b></p>
       ${sliderHTML("sim", null, ...SIM, 1)}
