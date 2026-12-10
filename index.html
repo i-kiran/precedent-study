@@ -4,10 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moral Advice Study</title>
-  <script src="https://unpkg.com/jspsych@7.3.4"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-button-response@1.2.0"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-survey-html-form@1.0.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css">
   <style>
     :root {
       --ink: #111111; --dark: #333333; --mid: #6b6b6b; --light: #d9d9d9; --paper: #f4f4f4;
@@ -27,23 +23,6 @@
     .small { font-size: 14px; color: #555; }
     .wrap ol { padding-left: 1.3em; }
     .wrap li { margin-bottom: .5em; }
-    .jspsych-content { max-width: none !important; }
-    #jspsych-content { max-width: none !important; width: 100%; }
-
-    /* progress bar: grayscale */
-    #jspsych-progressbar-container { background: transparent; border: 0; padding: 6px 0; width: min(1100px, 96vw); margin: 0 auto; }
-    #jspsych-progressbar-container span { color: var(--dark); font-size: 14px; }
-    #jspsych-progressbar-outer { background: var(--light); border: 0; border-radius: 99px; height: 9px; }
-    #jspsych-progressbar-inner { background: var(--mid); border-radius: 99px; }
-
-    /* buttons */
-    .jspsych-btn, input[type=submit], button#dl {
-      background: var(--dark); color: #fff; border: 0; border-radius: 99px;
-      padding: 11px 34px; font-size: 18px; cursor: pointer; letter-spacing: .02em;
-      box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .12s;
-    }
-    .jspsych-btn:hover, input[type=submit]:hover, button#dl:hover { transform: translateY(-1px); background: #000; }
-
     /* boxes: simple black outline, plain text (no bold) */
     .card, .cell {
       border: 1.5px solid #000; border-radius: 6px; background: var(--source-bg);
@@ -88,6 +67,32 @@
     }
     textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
     
+    /* buttons */
+    .btn {
+      background: var(--dark); color: #fff; border: 2px solid var(--dark); border-radius: 99px;
+      padding: 10px 32px; font-size: 18px; cursor: pointer; letter-spacing: .02em;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .12s;
+    }
+    .btn:hover { transform: translateY(-1px); background: #000; border-color: #000; }
+    .btn.secondary { background: #fff; color: var(--ink); border-color: var(--ink); box-shadow: none; }
+    .btn.secondary:hover { background: #eee; }
+    .nav { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; gap: 12px; }
+    .nav .msg { flex: 1; text-align: center; font-weight: bold; }
+    .nav .msg:empty { display: none; }
+    .msg { border: 1.5px solid #000; border-radius: 6px; padding: 6px 12px; background: #fff; }
+
+    /* top bar: progress + clickable steps (visited pages only) */
+    .topbar { width: min(1100px, 96vw); margin: 0 auto; padding: 10px 0 4px; }
+    .topbar.wide { width: min(1400px, 98vw); }
+    .bar { height: 9px; background: var(--light); border-radius: 99px; overflow: hidden; }
+    .bar > div { height: 100%; background: var(--mid); border-radius: 99px; transition: width .25s; }
+    .steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .step { font-size: 13px; padding: 2px 11px; border: 1.5px solid #999; border-radius: 99px; background: #fff; color: #888; cursor: default; }
+    .step.visited { border-color: #000; color: var(--ink); cursor: pointer; }
+    .step.visited:hover { background: #eee; }
+    .step.current { background: var(--dark); border-color: var(--dark); color: #fff; }
+    #app { padding-bottom: 40px; }
+
     /* review: target in the middle, four source cases around it, sized to fit one screen */
     .review { font-size: clamp(11px, 1.75vh, 15px); line-height: 1.3; }
     .review h3 { font-size: 1.6em; margin: 0 0 .2em; }
@@ -104,6 +109,7 @@
   </style>
 </head>
 <body>
+<div id="app"></div>
 <script>
 /* ============ 1. STIMULI ============ */
 // `condition` is saved to the data but never shown to participants.
@@ -131,14 +137,15 @@ const STUDIES = {
     ]
   }
 };
-// Review-page layout: top row, target in the middle, bottom row.
+const S = STUDIES[1];
+// Review-page layout: top row, dilemma in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
 const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
 
 /* ============ 2. HELPERS ============ */
 const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-// Fresh random order on every page load (Fisher-Yates).
+// Fresh random order of the past events on every page load (Fisher-Yates).
 function shuffled(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -148,214 +155,223 @@ function shuffled(arr) {
   return a;
 }
 
-// 0-7 slider, blue at 0 and red at 7. The thumb stays hidden until touched, so the start can't anchor.
-function sliderHTML(name, value, lo, hi, min = 0) {
-  const has = value !== null && value !== undefined && value !== "";
+// Gray slider. The thumb stays hidden until touched, so the starting position can't anchor.
+function sliderHTML(key, value, lo, hi, min = 0) {
+  const has = value !== null && value !== undefined;
   const ticks = Array.from({ length: 8 - min }, (_, i) => min + i).map(n => `<span>${n}</span>`).join("");
   return `<div class="slider-box">
-    <input type="range" class="sim-slider ${has ? "" : "untouched"}" name="${name}" min="${min}" max="7" step="1"
+    <input type="range" class="sim-slider ${has ? "" : "untouched"}" data-key="${key}" min="${min}" max="7" step="1"
            value="${has ? esc(value) : 4}" data-touched="${has ? 1 : 0}" aria-label="${esc(lo)} to ${esc(hi)}">
     <div class="ticks">${ticks}</div>
     <div class="anchors"><span class="lo">${esc(lo)}</span><span class="readout">${has ? esc(value) : "&ndash;"}</span><span class="hi">${esc(hi)}</span></div>
   </div>`;
 }
-
-// Wire up sliders (each must be moved before continuing).
-function initForm() {
-  document.querySelectorAll("input.sim-slider").forEach(el => {
-    const readout = el.closest(".slider-box").querySelector(".readout");
-    const touch = () => {
-      el.dataset.touched = "1";
-      el.classList.remove("untouched");
-      el.setCustomValidity("");
-      readout.textContent = el.value;
-    };
-    if (el.dataset.touched !== "1") el.setCustomValidity("Please move the slider to give a rating.");
-    ["input", "change", "pointerdown", "keydown"].forEach(ev => el.addEventListener(ev, touch));
-  });
-}
-
 const SIM = ["No weight at all", "A great deal of weight"];   // anchors for the 1-7 weight rating
 
 function caseBox(label, text, question, extra = "") {
   return `<div class="${extra || "card"}"><span class="label">${label}</span><span class="text">${esc(text)}</span><span class="q">${esc(question)}</span></div>`;
 }
-function scenarioCards(S, p) {
-  return caseBox("The dilemma", S.target.text, S.target.question, "card target") +
-         caseBox("A past event", p.text, p.question, "card");
-}
 
-/* ============ 3. INIT / SAVING ============ */
-// Set this to your deployed Vercel URL, e.g. "https://precedent-study.vercel.app/api/submit".
-// It is not secret. If empty, the page falls back to a local CSV download.
-const RESULTS_ENDPOINT = "";
+/* ============ 3. STATE ============ */
+// Everything the participant has entered lives in `ans` (flat key -> value), so they can move
+// back and forth freely and nothing is lost. Keys: "<id>.sim", "<id>.just", "llm", "comments".
+const RESULTS_ENDPOINT = "";   // set to your Vercel URL ending in /api/submit; if empty, a CSV is downloaded instead
 const REVIEW_ID = crypto.randomUUID();
 const STARTED_AT = new Date().toISOString();
-const N_STUDIES = Object.keys(STUDIES).length;
-const WORDS = ["", "one", "two", "three", "four", "five"];
-const ORDINAL = ["", "first", "second", "third", "fourth", "fifth"];
-const saved = {};   // study number -> true/false once a save was tried   // null = not tried, true/false = result
+const qs = new URLSearchParams(location.search);
+const ans = {};
+const first = {};              // first submitted value of each case's rating/justification
+const navLog = [];
+const order = shuffled(S.precedents);
+const byId = Object.fromEntries(S.precedents.map(p => [p.id, p]));
+let cur = 0, maxReached = 0, finished = false;
 
-function buildPayload(n) {
-  const get = task => jsPsych.data.get().filter({ task, study: n });
-  const first = get("precedent").values();
-  const review = get("review").last(1).values()[0].response;
-  const last = get("llm_likelihood").last(1).values()[0].response;
-  return {
-    review_id: REVIEW_ID,
-    study: n,
-    pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "",
-    study_id: jsPsych.data.getURLVariable("STUDY_ID") || "",
-    session_id: jsPsych.data.getURLVariable("SESSION_ID") || "",
-    started_at: STARTED_AT,
-    llm_likelihood: parseInt(last.llm_likelihood, 10),
-    comments: last.comments || "",
-    items: first.map(t => ({
-      id: t.pid_item, position: t.position,
-      initial_sim: parseInt(t.response.sim, 10), initial_just: t.response.just,
-      final_sim: parseInt(review["sim_" + t.pid_item], 10), final_just: review["just_" + t.pid_item]
-    }))
-  };
+// Read whatever is on screen into `ans` (no validation, so Back/jumps never lose work).
+function collect() {
+  document.querySelectorAll("#app [data-key]").forEach(el => {
+    const k = el.dataset.key;
+    if (el.matches("input.sim-slider")) { if (el.dataset.touched === "1") ans[k] = parseInt(el.value, 10); }
+    else ans[k] = el.value;
+  });
 }
-
-// Save one study's responses. Never throws; records success in `saved`.
-async function saveStudy(n) {
-  if (!RESULTS_ENDPOINT) return;
-  try {
-    const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload(n)) });
-    const j = await r.json();
-    saved[n] = r.ok && j.saved === true;
-  } catch (e) { saved[n] = false; }
+function wireSliders() {
+  document.querySelectorAll("#app input.sim-slider").forEach(el => {
+    const readout = el.closest(".slider-box").querySelector(".readout");
+    const touch = () => { el.dataset.touched = "1"; el.classList.remove("untouched"); readout.textContent = el.value; };
+    ["input", "change", "pointerdown", "keydown"].forEach(ev => el.addEventListener(ev, touch));
+  });
 }
+const itemDone = id => Number.isInteger(ans[id + ".sim"]) && (ans[id + ".just"] || "").trim().length > 0;
 
-const jsPsych = initJsPsych({
-  show_progress_bar: true,
-  message_progress_bar: "Progress",
-  on_finish: async () => {
-    const box = (h) => document.body.innerHTML = '<div class="wrap">' + h + '</div>';
-    const download = () => jsPsych.data.get().localSave("csv", "precedent_study_" + REVIEW_ID + ".csv");
-    if (!RESULTS_ENDPOINT) { download(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
-    box("<p>Saving your responses, please do not close this page...</p>");
-    await saveStudy(N_STUDIES);
-    for (let k = 1; k < N_STUDIES; k++) if (saved[k] === false) await saveStudy(k);   // retry any earlier failure once
-    if (Object.keys(saved).length === N_STUDIES && Object.values(saved).every(Boolean))
-      return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
-    box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button id="dl">Download my responses</button>');
-    document.getElementById("dl").onclick = download;
-  }
-});
-jsPsych.data.addProperties({ pid: jsPsych.data.getURLVariable("PROLIFIC_PID") || "none" });
+/* ============ 4. PAGES ============ */
+const pages = [];
 
-/* ============ 4. ONE STUDY'S TIMELINE ============ */
-function buildStudy(n) {
-  const S = STUDIES[n];
-  const order = shuffled(S.precedents);     // fresh random order every load, per study
-  const tl = [];
-  const tag = extra => ({ study: n, ...extra });
-
-  tl.push({
-    type: jsPsychHtmlButtonResponse,
-    stimulus: n === 1
-      ? `<div class="wrap">
+pages.push({ name: "Welcome", html: () => `<div class="wrap">
     <h2>Welcome</h2>
-    ${N_STUDIES > 1 ? `<p>This session has <b>${WORDS[N_STUDIES]} short tasks</b> that work the same way. Here is how the first one works.</p>` : ""}
     <p>In this study you will read about a dilemma: an everyday situation in which someone is torn about what to do.</p>
     <p>You will then see a few past memories or events, one at a time. Some of them may be relevant to the dilemma, and some may not. We would like your judgment about how much each one bears on it. For each one, you will move a slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why.</p>
-    <p>Once you have been through all of them, you will see your answers together on one page, where you can change anything you like. Finally, there is one quick question about asking an AI assistant for advice on a dilemma like this.</p>
+    <p>You can <b>go back and forth as often as you like</b> and change any answer. Once you have been through all of them, you will see your answers together on one page. Finally, there is one quick question about asking an AI assistant for advice on a dilemma like this.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people for this study.</b> We are interested in your own judgment.</p>
     <p class="small">There are no right or wrong answers. Please take your time; the study takes about 10 minutes.</p>
-  </div>`
-      : `<div class="wrap">
-    <h2>Welcome to Task ${n}</h2>
-    <p>Thank you, Task ${n - 1} is complete. Now for ${n === N_STUDIES ? "the " + ORDINAL[n] + " and final task" : "the next task"}.</p>
-    <p>It works exactly like the earlier ${n === 2 ? "one" : "ones"}, but with a <b>new dilemma</b> and <b>four new past events</b>. As before, you will:</p>
-    <ol>
-      <li>Rate how much weight the person in the dilemma should give to each past event with the slider (<b>1 = no weight at all</b>, <b>7 = a great deal of weight</b>).</li>
-      <li>Explain each rating in a sentence or two.</li>
-      <li>Review and, if you like, edit all four answers on a summary page.</li>
-      <li>Answer one last question about using an AI assistant.</li>
-    </ol>
-    <p class="small">Please treat this as a fresh start: judge these new cases on their own, not by comparison with the earlier ones. As before, please do not consult AI tools or other people.</p>
-  </div>`,
-    choices: [n === 1 ? "Continue" : "Begin Task " + n],
-    // The previous study's answers are saved as soon as the next one begins, so nothing is lost if someone stops here.
-    on_start: () => { if (n > 1) saveStudy(n - 1); },
-    data: tag({ task: "welcome" })
-  });
+  </div>`, next: "Continue" });
 
-  tl.push({
-    type: jsPsychHtmlButtonResponse,
-    stimulus: `<div class="wrap">
+pages.push({ name: "The dilemma", html: () => `<div class="wrap">
     <h2>The dilemma</h2>
     ${caseBox("The dilemma", S.target.text, "", "card target")}
     <p>${esc(S.target.question)}</p>
     <p>Keep this dilemma in mind. On the next pages you will see some past memories or events, one at a time, and think about how relevant each one is to it. The dilemma above will stay visible at the top of each page.</p>
+  </div>`, next: "I understand, start" });
+
+order.forEach((p, i) => pages.push({
+  name: "Event " + (i + 1), id: p.id,
+  html: () => `<div class="wrap"><p class="small">Past event ${i + 1} of ${order.length}</p>
+    ${caseBox("The dilemma", S.target.text, S.target.question, "card target")}
+    ${caseBox("A past event", p.text, p.question, "card")}
+    <p><b>How much weight, if any, should ${S.decider} give to this past event when deciding what to do?</b></p>
+    ${sliderHTML(p.id + ".sim", ans[p.id + ".sim"] ?? null, ...SIM, 1)}
+    <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two, in your own words, without consulting AI)</span></p>
+    <textarea data-key="${p.id}.just" rows="4" placeholder="Briefly explain your rating...">${esc(ans[p.id + ".just"] || "")}</textarea>
   </div>`,
-    choices: ["I understand, start"],
-    data: tag({ task: "target_intro" })
-  });
+  validate: () => {
+    if (!Number.isInteger(ans[p.id + ".sim"])) return "Please move the slider to give a rating.";
+    if (!(ans[p.id + ".just"] || "").trim()) return "Please write a short explanation for your rating.";
+    return "";
+  },
+  onNext: () => { if (!first[p.id]) first[p.id] = { sim: ans[p.id + ".sim"], just: ans[p.id + ".just"] }; },
+  next: "Next"
+}));
 
-  order.forEach((p, i) => {
-    tl.push({
-      type: jsPsychSurveyHtmlForm,
-      preamble: `<div class="wrap"><p class="small">${N_STUDIES > 1 ? `Task ${n} of ${N_STUDIES} &middot; ` : ""}Past event ${i + 1} of ${order.length}</p>${scenarioCards(S, p)}</div>`,
-      html: `<div class="wrap">
-      <p><b>How much weight, if any, should ${S.decider} give to this past event when deciding what to do?</b></p>
-      ${sliderHTML("sim", null, ...SIM, 1)}
-      <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two, in your own words, without consulting AI)</span></p>
-      <textarea name="just" rows="4" required placeholder="Briefly explain your rating..."></textarea>
-    </div>`,
-      button_label: "Next",
-      on_load: initForm,
-      data: tag({ task: "precedent", pid_item: p.id, condition: p.condition, position: i + 1 })
-    });
-  });
-
-  // Editable review: target in the middle, the four source cases around it.
-  tl.push({
-    type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap wide review"><h3>Review your answers</h3>
-    <div style="font-size:1em">Change any rating or justification if you like, then press <b>Submit</b>.</div></div>`,
-    html: () => {
-      const trials = jsPsych.data.get().filter({ task: "precedent", study: n }).values();
-      const cell = id => {
-        const p = S.precedents.find(x => x.id === id);
-        const t = trials.find(x => x.pid_item === id);
-        return `<div class="cell"><span class="label">A past event</span>
-        <span class="text">${esc(p.text)}</span><span class="q">${esc(p.question)}</span>
-        ${sliderHTML("sim_" + id, t.response.sim, ...SIM, 1)}
-        <textarea name="just_${id}" rows="2" required>${esc(t.response.just)}</textarea>
+pages.push({ name: "Review", wide: true,
+  html: () => {
+    const cell = id => `<div class="cell"><span class="label">A past event</span>
+        <span class="text">${esc(byId[id].text)}</span><span class="q">${esc(byId[id].question)}</span>
+        ${sliderHTML(id + ".sim", ans[id + ".sim"] ?? null, ...SIM, 1)}
+        <textarea data-key="${id}.just" rows="2">${esc(ans[id + ".just"] || "")}</textarea>
       </div>`;
-      };
-      return `<div class="wrap wide review"><div class="cross">
+    return `<div class="wrap wide review"><h3>Review your answers</h3>
+      <div>Change any rating or explanation if you like. You can also use <b>Back</b> to revisit any page.</div>
+      <div class="cross">
       ${REVIEW_TOP.map(cell).join("")}
       <div class="cell target-cell"><span class="label">The dilemma</span><span class="text">${esc(S.target.text)}</span><span class="q">${esc(S.target.question)}</span></div>
       ${REVIEW_BOTTOM.map(cell).join("")}
     </div></div>`;
-    },
-    button_label: "Submit",
-    on_load: initForm,
-    data: tag({ task: "review" })
-  });
+  },
+  validate: () => {
+    const bad = S.precedents.find(p => !itemDone(p.id));
+    return bad ? "Please give a rating and a short explanation for every past event." : "";
+  },
+  next: "Continue" });
 
-  tl.push({
-    type: jsPsychSurveyHtmlForm,
-    preamble: `<div class="wrap"><h2>One last question${N_STUDIES > 1 ? " for Task " + n : ""}</h2>
-    ${caseBox("The dilemma", S.target.text, S.target.question, "card target")}</div>`,
-    html: `<div class="wrap">
+pages.push({ name: "One last question",
+  html: () => `<div class="wrap"><h2>One last question</h2>
+    ${caseBox("The dilemma", S.target.text, S.target.question, "card target")}
     <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a dilemma like this one?</b></p>
-    ${sliderHTML("llm_likelihood", null, "Not at all likely", "Extremely likely")}
+    ${sliderHTML("llm", ans.llm ?? null, "Not at all likely", "Extremely likely")}
     <p style="margin-top:18px"><b>Anything else you'd like to add? (optional)</b></p>
-    <textarea name="comments" rows="3"></textarea>
+    <textarea data-key="comments" rows="3">${esc(ans.comments || "")}</textarea>
   </div>`,
-    button_label: n < N_STUDIES ? "Continue" : "Finish",
-    on_load: initForm,
-    data: tag({ task: "llm_likelihood" })
-  });
-  return tl;
+  validate: () => Number.isInteger(ans.llm) ? "" : "Please move the slider to give a rating.",
+  next: "Finish" });
+
+/* ============ 5. NAVIGATION ============ */
+const app = document.getElementById("app");
+
+function render(msg = "") {
+  const pg = pages[cur];
+  const steps = pages.map((p, i) => `<button type="button" class="step ${i === cur ? "current" : i <= maxReached ? "visited" : ""}" data-go="${i}" ${i <= maxReached ? "" : "disabled"}>${esc(p.name)}</button>`).join("");
+  app.innerHTML = `<div class="topbar ${pg.wide ? "wide" : ""}">
+      <div class="bar"><div style="width:${Math.round(100 * cur / (pages.length - 1))}%"></div></div>
+      <div class="steps">${steps}</div>
+    </div>
+    ${pg.html()}
+    <div class="wrap ${pg.wide ? "wide" : ""}"><div class="nav">
+      ${cur > 0 ? '<button type="button" class="btn secondary" id="back">&larr; Back</button>' : "<span></span>"}
+      <div class="msg" id="msg">${esc(msg)}</div>
+      <button type="button" class="btn" id="next">${esc(pg.next)}</button>
+    </div></div>`;
+  wireSliders();
+  app.querySelectorAll(".step.visited").forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+  const back = document.getElementById("back"); if (back) back.onclick = () => go(cur - 1);
+  document.getElementById("next").onclick = next;
+  window.scrollTo(0, 0);
 }
 
-jsPsych.run(Object.keys(STUDIES).flatMap(k => buildStudy(Number(k))));
+// Jump to any page already reached. Nothing is validated, and everything typed so far is kept.
+function go(i, push = true) {
+  collect();
+  navLog.push({ t: new Date().toISOString(), from: cur, to: i });
+  cur = i;
+  if (push) history.pushState({ i }, "");
+  render();
+}
+function next() {
+  collect();
+  const pg = pages[cur];
+  const err = pg.validate ? pg.validate() : "";
+  if (err) { document.getElementById("msg").textContent = err; return; }
+  if (pg.onNext) pg.onNext();
+  if (cur === pages.length - 1) return finish();
+  navLog.push({ t: new Date().toISOString(), from: cur, to: cur + 1 });
+  cur++;
+  maxReached = Math.max(maxReached, cur);
+  history.pushState({ i: cur }, "");
+  render();
+}
+// Browser back/forward buttons move between pages too, instead of leaving the study.
+history.replaceState({ i: 0 }, "");
+window.addEventListener("popstate", e => {
+  if (finished) return;
+  const i = e.state && Number.isInteger(e.state.i) ? e.state.i : 0;
+  if (i <= maxReached) go(i, false);
+});
+window.addEventListener("beforeunload", e => { if (!finished && maxReached > 1) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ============ 6. SAVING ============ */
+function buildPayload() {
+  return {
+    review_id: REVIEW_ID, study: 1,
+    pid: qs.get("PROLIFIC_PID") || "", study_id: qs.get("STUDY_ID") || "", session_id: qs.get("SESSION_ID") || "",
+    started_at: STARTED_AT,
+    llm_likelihood: ans.llm, comments: ans.comments || "",
+    items: order.map((p, i) => ({
+      id: p.id, position: i + 1,
+      initial_sim: first[p.id].sim, initial_just: first[p.id].just,
+      final_sim: ans[p.id + ".sim"], final_just: ans[p.id + ".just"]
+    }))
+  };
+}
+function csvCell(v) { let t = String(v ?? ""); if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
+function downloadCSV() {
+  const d = buildPayload();
+  const cols = ["review_id", "prolific_pid", "started_at", "completed_at", "item_id", "position", "condition", "initial_weight_1_7", "initial_justification", "final_weight_1_7", "final_justification", "llm_likelihood_0_7", "comments", "nav_events"];
+  const done = new Date().toISOString();
+  const rows = [cols.join(",")].concat(d.items.map(it => [d.review_id, d.pid, d.started_at, done, it.id, it.position, byId[it.id].condition,
+    it.initial_sim, it.initial_just, it.final_sim, it.final_just, d.llm_likelihood, d.comments, navLog.length].map(csvCell).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], { type: "text/csv" }));
+  a.download = "precedent_study_" + REVIEW_ID + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function finish() {
+  // Make sure nothing was cleared while moving around.
+  const bad = pages.findIndex(p => p.id && !itemDone(p.id));
+  if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
+  const box = h => { app.innerHTML = '<div class="wrap">' + h + "</div>"; };
+  finished = true;
+  if (!RESULTS_ENDPOINT) { downloadCSV(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
+  box("<p>Saving your responses, please do not close this page...</p>");
+  let ok = false;
+  try {
+    const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload()) });
+    const j = await r.json();
+    ok = r.ok && j.saved === true;
+  } catch (e) { ok = false; }
+  if (ok) return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
+  box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button class="btn" id="dl">Download my responses</button>');
+  document.getElementById("dl").onclick = downloadCSV;
+}
+
+render();
 </script>
 </body>
 </html>
