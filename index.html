@@ -259,13 +259,9 @@ function buildStudy(n) {
       ? `<div class="wrap">
     <h2>Welcome</h2>
     ${N_STUDIES > 1 ? `<p>This session has <b>${WORDS[N_STUDIES]} short tasks</b> that work the same way. Here is how the first one works.</p>` : ""}
-    <p>You will read a short everyday dilemma (the <b>target case</b>) and a question about what the person in it should do.</p>
-    <p>You will then see four other situations (<b>source cases</b>), one at a time. For each one you will:</p>
-    <ol>
-      <li>Use a slider to rate how much weight the person in the target case should give to the source case (the earlier case) when deciding what to do. The slider runs from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>.</li>
-      <li>Write a short justification, in a sentence or two, explaining your rating.</li>
-    </ol>
-    <p>When you have rated all four, you will see a summary page with the target case in the middle and your four answers around it. You can <b>edit</b> any rating or justification there. Finally, you will answer one question about using an AI assistant for this kind of advice.</p>
+    <p>In this study you will read about an everyday situation in which someone has to make a decision.</p>
+    <p>You will then be reminded of a few cases from the past, one at a time. Some of them may be relevant to the decision, and some may not. We would like your judgment about how much each one should matter when thinking about what to do. For each case, you will move a slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why.</p>
+    <p>Once you have been through all of them, you will see your answers together on one page, where you can change anything you like. Finally, there is one quick question about asking an AI assistant for advice.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people for this study.</b> We are interested in your own judgment.</p>
     <p class="small">There are no right or wrong answers. Please take your time; the study takes about 10 minutes.</p>
   </div>`
@@ -290,10 +286,10 @@ function buildStudy(n) {
   tl.push({
     type: jsPsychHtmlButtonResponse,
     stimulus: `<div class="wrap">
-    <h2>The target case</h2>
+    <h2>The situation</h2>
     ${caseBox("Target case", S.target.text, "", "card target")}
-    <p><b>Your task:</b> ${esc(S.target.question)}</p>
-    <p>Keep this case in mind. On the next pages you will compare other situations (source cases) to it. The target case will stay visible at the top of each page.</p>
+    <p>${esc(S.target.question)}</p>
+    <p>Keep this situation in mind. On the next pages you will be reminded of some past cases, one at a time. The situation above will stay visible at the top of each page.</p>
   </div>`,
     choices: ["I understand, start"],
     data: tag({ task: "target_intro" })
