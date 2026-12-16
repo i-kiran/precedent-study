@@ -225,9 +225,9 @@ function caseBox(label, text, question, extra = "") {
 const RESULTS_ENDPOINT = "";   // set to your Vercel URL ending in /api/submit; if empty, a CSV is downloaded instead
 const ASSIGN_ENDPOINT = "";    // set to your Vercel URL ending in /api/assign; if empty, a slot is drawn at random
 const N_TASKS = Object.keys(STUDIES).length;   // 8
-const PER_PERSON = 5;
-// Slot k (0..7) gets tasks k+1 ... k+5 (wrapping around), in that order. Across the 8 slots every task
-// appears exactly 5 times, and exactly once in each of the 5 serial positions.
+const PER_PERSON = 4;
+// Slot k (0..7) gets tasks k+1 ... k+4 (wrapping around), in that order. Across the 8 slots every task
+// appears exactly 4 times, and exactly once in each of the 4 serial positions.
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
 const REVIEW_ID = crypto.randomUUID();
@@ -283,7 +283,7 @@ function welcomePage() {
     <p>For each situation, you will see four such past events, one at a time. For each event, tell us how relevant it seems to the situation at hand: move the slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why. Some events will feel closely connected and others hardly at all. Both are fine.</p>
     <p>You can <b>go back and forth as often as you like</b> and change any answer. After the four events of each situation, you will see your answers on one page and can adjust them before moving on.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
-    <p class="small">There are no right or wrong answers. Please take your time. The study takes about 40 minutes.</p>
+    <p class="small">There are no right or wrong answers. Please take your time. The study takes about 30 minutes.</p>
   </div>`, next: "Continue" };
 }
 

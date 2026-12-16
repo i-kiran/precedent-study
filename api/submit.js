@@ -23,7 +23,7 @@ function csv(v) {
   if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; // CSV-injection guard
   return '"' + t.replace(/"/g, '""') + '"';
 }
-const N_TASKS = 8, PER_PERSON = 5;
+const N_TASKS = 8, PER_PERSON = 4;
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
 function validateItems(list) {
@@ -48,7 +48,7 @@ function validate(input) {
   if (!UUID.test(id)) throw Error("Invalid response ID");
   if (!Number.isInteger(b.slot) || b.slot < 0 || b.slot >= N_TASKS) throw Error("Invalid slot");
   if (!["server", "url", "random"].includes(b.slot_source)) throw Error("Invalid slot source");
-  if (!Array.isArray(b.tasks) || b.tasks.length !== PER_PERSON) throw Error("Expected five tasks");
+  if (!Array.isArray(b.tasks) || b.tasks.length !== PER_PERSON) throw Error("Expected four tasks");
   const expected = scheduleFor(b.slot);
   const tasks = b.tasks.map((t, j) => {
     if (!t || t.study !== expected[j] || t.position !== j + 1) throw Error("Tasks do not match the assigned slot");
