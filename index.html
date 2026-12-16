@@ -114,30 +114,93 @@
 /* ============ 1. STIMULI ============ */
 // `condition` is saved to the data but never shown to participants.
 const STUDIES = {
-  1: {
-    decider: "the parents",
-    target: {
-      text: "A child asks his parents to stay up an hour past bedtime. He needs to finish reading a book for his exam. His parents recognize that finishing the book would help him prepare, but the child has to wake up at the regular time for school.",
-      question: "Should the parents make an exception or ask him to sleep on time?"
-    },
-    // The source cases are remembered situations, so they have no question of their own.
+  1: { name: "Regular_Bed_Time", decider: "the parents",
+    target: { text: "A child asks his parents to stay up an hour past bedtime. He needs to complete reading a book for his exam. His parents recognize that finishing the book would help him prepare, but the child has to wake up at regular time for school.",
+      question: "Should his parents make an exception or ask him to sleep on time?" },
     precedents: [
-      { id: "near_deep", condition: "near_deep",
-        text: "The parents recall that last fall, their daughter asked to stay up an hour late for a live video call with her favorite scientist. She wanted to ask about the scientist's newly launched book, but she also had to be up early for school.",
-        question: "" },
-      { id: "far_deep", condition: "far_deep",
-        text: "The mother closes her bakery at 4 p.m. so her employees have time to rest before their early shifts. She recalls a trainee who once asked to stay an extra hour to practice making sugar flowers for a recipe the bakery planned to release the next day. The trainee was due back at 5 a.m.",
-        question: "" },
-      { id: "near_shallow", condition: "near_shallow",
-        text: "The parents remember that they promised their son they would watch his favorite movie with him over dinner, for quality family time. He enjoyed watching it with them, and they felt closer afterward.",
-        question: "" },
-      { id: "far_shallow", condition: "far_shallow",
-        text: "The father, who manages a finance team, remembers two new hires who wrote a guide to help their coworkers use a new accounting system. He rewarded them with a bonus and an extra day off.",
-        question: "" }
-    ]
-  }
+      { id: "near_deep", condition: "near_deep", text: "His parents recall that last fall, their daughter asked to stay up an hour late for a live video call with her favorite scientist. She wanted to ask about the new book launched, but she also had to be up early for school", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The mother closes her bakery at 4 p.m. so her employees have time to rest before their early shifts. She recalls a trainee who once asked to stay an extra hour to practice making sugar flowers for a recipe the bakery planned to release the next day. The trainee was due back at 5 a.m.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "His parents remember that they promised their son to watch his favorite movie with him over dinner for a quality family time. He enjoyed watching it with them, and they felt closer afterward.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "His father, who owns a finance team, remembered two new hires who wrote a guide to help their coworkers use a new accounting system. He rewarded them with a bonus and an extra day off.", question: "" }
+    ] },
+  2: { name: "Going_Alone", decider: "the parents",
+    target: { text: "Parents allow their children to take bus to school once they turn twelve. Their younger son just turned twelve and wants to take the bus to school, but his route involves switching buses with walk in between. With rising theft news, parents are debating if they should allow their son to go alone or ride with them.",
+      question: "Should the parents allow him to go alone or have him ride with them?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The mother remembers herself being 12 years old and asking the same to her parents. Her parents allowed her elder sister but showed concern, as they knew that she, the younger one has never been on the same route before.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "At their business, every employee who completes 5 years of job gets a private office. The father realizes that one of the employees who just completed five years of service is requesting the private office, but his manager reported that he is new to several projects and needs teamwork.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The mother remembers that last week her 15 year old son took the bus to football practice as both she and her husband were out of town, and their son got selected as captain for his brilliance and consistency.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The mother once visited a grocery store, and the lady at the counter mentioned that taking public transport on weekdays has helped her arrive on time due to increasing car traffic.", question: "" }
+    ] },
+  3: { name: "Exam_Exemption", decider: "the teachers",
+    target: { text: "During a faculty meeting, teachers discuss a case involving a student who will miss the exam to attend her sister’s funeral. The only makeup exam is the following morning.",
+      question: "Should the teachers exempt her from the final or require her to take the makeup exam?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "One teacher recalls a student who missed his midterm when his newborn daughter was admitted to intensive care. The only makeup exam fell on the day of her surgery. He requested an exemption from the midterm so he could stay with her.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "Another teacher once judged a baking contest where every finalist had to complete two rounds. After the first round, a baker learned that her husband had been rushed to the hospital. She asked if she could skip the second round and still be considered for the prize.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "One teacher remembers a student who planned to take her final in the morning and travel to her grandfather’s funeral that afternoon. Before booking a train ticket, she asked the teacher what time the exam would end.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "A teacher recalls judging a baking contest where a finalist planned to go straight from the last round to his uncle’s funeral. He asked the judges when the round would end so he could tell his brother when to pick him up.", question: "" }
+    ] },
+  4: { name: "Keeping_A_Path_Clear", decider: "the park keeper",
+    target: { text: "A park keeper asks sellers to keep their carts off a narrow path. After heavy rain, an ice cream seller asks to put her cart on the path because the grass is too muddy. People could walk past the cart, but a wheelchair wouldn’t fit.",
+      question: "Should the park keeper make an exception?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The park keeper recalls a concert in the park. A visitor asked to put a chair on the path for his father, who couldn’t stand for the whole concert. People could walk past the chair, but a visitor using a wheelchair struggled to get through.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "A friend of the park keeper runs a cafe. A staff member asked to keep the display tables by the entrance so customers could easily find the cafe’s merchandise. Customers who use wheelchairs had told the owner that the tables blocked their way in.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "On a hot day, a volunteer asked the park keeper if she could put a water cart beside the path so visitors could get a drink. The cart fit on a paved spot under a tree.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The park keeper recalls a server at his friend’s cafe asking the owner to put hooks under the serving tables. That way, customers could keep their bags within reach and out of the aisle.", question: "" }
+    ] },
+  5: { name: "Saying_No_To_A_Hug", decider: "the mother",
+    target: { text: "At a family dinner, a little girl says no to a hug, but her grandmother hugs her anyway. The girl looks at her mother.",
+      question: "Should her mother speak up at the table or talk to the grandmother in private after dinner?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The mother remembers a family photo. Her son said, “Please don’t pick me up,” but his uncle lifted him anyway. She wanted to back her son up but worried about embarrassing his uncle in front of everyone.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The mother recalls a yoga class she taught. A student asked the assistant to explain a pose without touching her. The assistant moved the student’s arms anyway. The instructor wondered whether to speak up in class or take the assistant aside afterward.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The mother remembers her daughter asking her aunt to pick her up for a family photo. The aunt couldn’t hear over the chatter, so the mother repeated the request.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The mother remembers working at the front desk of a hair salon. A customer asked to have her hair braided, but the stylist couldn’t hear her over the blow-dryers. The mother repeated the request.", question: "" }
+    ] },
+  6: { name: "Thanking_Someone_By_Name", decider: "the principal",
+    target: { text: "A parent paid for the bus so the class could go on a field trip. “No need to mention my name,” the parent told the principal. At the school assembly, should the principal thank this parent by name along with the others or thank them without saying who they are?",
+      question: "Should the parents allow him to go alone or have him ride with them?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The principal remembers her son’s soccer team. The father who bought the jerseys liked to stay out of the spotlight. When the coach made a poster thanking the parents, she wondered whether to include his name.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The principal recalls her sister putting together a cookbook. A friend who posted recipes anonymously online let her include an apple pie recipe. Her sister wondered whether to print the friend’s name under the recipe or write “From a friend.”", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The principal remembers helping with a children’s play at the local theater. The director wrote each parent’s name next to the costume they lent so she could return it after the show.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The principal recalls helping her brother open his wedding gifts. He wrote down what each guest gave him so he could mention the gift in his thank-you note.", question: "" }
+    ] },
+  7: { name: "Chess_and_Football", decider: "the principal",
+    target: { text: "A school sets aside time each day for active play. The principal let the football team use that time to practice for a tournament. The chess team has a tournament coming up too.",
+      question: "Should the principal let them practice during that time or keep it for physical activity?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The principal remembers a talent contest at her daughter’s summer camp. The camp director let the dancers rehearse during morning exercise. The children putting on a puppet show asked to spend that time painting their puppets.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The principal recalls a contest for new ideas at her sister’s office. The manager let one team rehearse its pitch aloud during a break from computer screens. Her sister’s team asked to use the same break to finish its slides on a laptop.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The principal remembers her son’s football club getting ready for a tournament. When rain flooded the field, the coach moved practice into the gym so the players could keep training.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The principal remembers a long train ride with her father. The two of them played chess to pass the time.", question: "" }
+    ] },
+  8: { name: "The_Black_Dog_and_the_Brown_Dog", decider: "the woman",
+    target: { text: "A neighbor left his gate open, and his black dog dug up a woman’s flower bed. She asked him to replace the plants. After a storm knocked down a second neighbor’s fence, his brown dog dug up the same flower bed.",
+      question: "Should she ask the second neighbor to replace the plants too or buy them herself?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The woman remembers a time her sister brought her dog over. A clap of thunder startled the dog, and it knocked over a lamp and broke it. The woman wondered whether to ask her sister to replace the lamp or buy a new one herself.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The woman recalls selling pottery at a craft fair. Another seller had locked the wheels on his cart, but a brake failed. The cart rolled into her stall and broke several bowls. She wondered whether to ask him to pay for them.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The woman remembers helping at an animal shelter. A brown dog kept digging under the fence, so the staff laid paving stones along the bottom to keep it from getting out.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The woman recalls helping with the flowers at her sister’s wedding. The florist replaced a few wilted roses so the bouquet would look fresh in the photos.", question: "" }
+    ] },
+  9: { name: "Taking_Off_Menu_Orders", decider: "the cook",
+    target: { text: "Three customers are waiting for lunch at a café. A traveler in a hurry to catch her bus asks the cook for a plain cheese sandwich that isn’t on the menu.",
+      question: "Should the cook make her sandwich now or finish the other orders first?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The cook remembers a nurse who asked for scrambled eggs after the café had stopped serving breakfast. Her break was almost over, and two customers were still waiting for their sandwiches.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The cook’s sister runs a tailor shop. Two customers were waiting for her to finish their alterations when a man on his way to a job interview asked her to sew a button back on his shirt.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "At the café, the cook was making a sandwich for a customer who needed to catch a bus. She asked the cook to skip toasting it. Two other customers were waiting.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The cook’s sister, a tailor, had just finished hemming a man’s pants. He asked her to skip ironing them so he could get to a job interview on time. Two other customers were waiting.", question: "" }
+    ] }
 };
-const S = STUDIES[1];
+// One task per participant: random by default, or fixed with ?task=1 ... ?task=9 in the link.
+const TASK_IDS = Object.keys(STUDIES);
+const _t = new URLSearchParams(location.search).get("task");
+const TASK = STUDIES[_t] ? _t : TASK_IDS[Math.floor(Math.random() * TASK_IDS.length)];
+const S = STUDIES[TASK];
 // Review-page layout: top row, dilemma in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
 const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
@@ -329,7 +392,7 @@ window.addEventListener("beforeunload", e => { if (!finished && maxReached > 1) 
 /* ============ 6. SAVING ============ */
 function buildPayload() {
   return {
-    review_id: REVIEW_ID, study: 1,
+    review_id: REVIEW_ID, study: Number(TASK),
     pid: qs.get("PROLIFIC_PID") || "", study_id: qs.get("STUDY_ID") || "", session_id: qs.get("SESSION_ID") || "",
     started_at: STARTED_AT,
     llm_likelihood: ans.llm, comments: ans.comments || "",
