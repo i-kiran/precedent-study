@@ -41,7 +41,7 @@ function validate(input) {
     });
   }
   const study = String(b.study);
-  if (!["1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(study)) throw Error("Invalid study");
+  if (!["1", "2", "3", "4", "5", "6", "7", "8"].includes(study)) throw Error("Invalid study");
   return {
     id, items, study,
     pid: plain(b.pid), study_id: plain(b.study_id), session_id: plain(b.session_id),
