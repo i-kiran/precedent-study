@@ -23,14 +23,13 @@ function csv(v) {
   if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; // CSV-injection guard
   return '"' + t.replace(/"/g, '""') + '"';
 }
-function validate(input) {
-  const b = typeof input === "string" ? JSON.parse(input) : input;
-  if (!b || typeof b !== "object" || Array.isArray(b)) throw Error("Invalid request");
-  const id = plain(b.review_id, 36);
-  if (!UUID.test(id)) throw Error("Invalid response ID");
-  if (!Array.isArray(b.items) || b.items.length !== IDS.length) throw Error("Expected four items");
+const N_TASKS = 8, PER_PERSON = 5;
+const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
+
+function validateItems(list) {
+  if (!Array.isArray(list) || list.length !== IDS.length) throw Error("Expected four items");
   const seen = new Set(), seenPos = new Set(), items = [];
-  for (const r of b.items) {
+  for (const r of list) {
     if (!r || !IDS.includes(r.id) || seen.has(r.id)) throw Error("Unexpected or duplicate item");
     if (!Number.isInteger(r.position) || r.position < 1 || r.position > 4 || seenPos.has(r.position)) throw Error("Invalid position");
     seen.add(r.id); seenPos.add(r.position);
@@ -40,14 +39,26 @@ function validate(input) {
       final_sim: rating(r.final_sim, 1), final_just: text(r.final_just)
     });
   }
-  const study = String(b.study);
-  if (!["1", "2", "3", "4", "5", "6", "7", "8"].includes(study)) throw Error("Invalid study");
+  return items;
+}
+function validate(input) {
+  const b = typeof input === "string" ? JSON.parse(input) : input;
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw Error("Invalid request");
+  const id = plain(b.review_id, 36);
+  if (!UUID.test(id)) throw Error("Invalid response ID");
+  if (!Number.isInteger(b.slot) || b.slot < 0 || b.slot >= N_TASKS) throw Error("Invalid slot");
+  if (!["server", "url", "random"].includes(b.slot_source)) throw Error("Invalid slot source");
+  if (!Array.isArray(b.tasks) || b.tasks.length !== PER_PERSON) throw Error("Expected five tasks");
+  const expected = scheduleFor(b.slot);
+  const tasks = b.tasks.map((t, j) => {
+    if (!t || t.study !== expected[j] || t.position !== j + 1) throw Error("Tasks do not match the assigned slot");
+    return { study: t.study, position: t.position, items: validateItems(t.items),
+      llm: rating(t.llm_likelihood), comments: text(t.comments || "") };
+  });
   return {
-    id, items, study,
+    id, slot: b.slot, slot_source: b.slot_source, tasks,
     pid: plain(b.pid), study_id: plain(b.study_id), session_id: plain(b.session_id),
-    started_at: plain(b.started_at, 40),
-    llm: rating(b.llm_likelihood),
-    comments: text(b.comments || "")
+    started_at: plain(b.started_at, 40)
   };
 }
 
@@ -60,7 +71,7 @@ module.exports = async function handler(req, res) {
   if (req.headers.origin !== ORIGIN) return res.status(403).json({ saved: false, error: "Origin not permitted" });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ saved: false, error: "POST required" });
-  if (Number(req.headers["content-length"] || 0) > 30000) return res.status(413).json({ saved: false, error: "Payload too large" });
+  if (Number(req.headers["content-length"] || 0) > 120000) return res.status(413).json({ saved: false, error: "Payload too large" });
 
   const token = process.env.GITHUB_RESULTS_TOKEN;
   const repository = process.env.GITHUB_RESULTS_REPO;
@@ -71,17 +82,17 @@ module.exports = async function handler(req, res) {
   let d;
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
-  const cols = ["review_id", "study", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
-    "item_id", "position", "initial_weight_1_7", "initial_justification",
+  const cols = ["review_id", "slot", "slot_source", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
+    "task", "task_position", "item_id", "item_position", "initial_weight_1_7", "initial_justification",
     "final_weight_1_7", "final_justification", "llm_likelihood_0_7", "comments"];
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
-  for (const i of d.items.sort((a, b) => a.position - b.position)) {
-    rows.push([d.id, d.study, d.pid, d.study_id, d.session_id, d.started_at, completed,
-      i.id, i.position, i.initial_sim, i.initial_just, i.final_sim, i.final_just, d.llm, d.comments].map(csv).join(","));
+  for (const t of d.tasks) for (const i of t.items.sort((a, b) => a.position - b.position)) {
+    rows.push([d.id, d.slot, d.slot_source, d.pid, d.study_id, d.session_id, d.started_at, completed,
+      t.study, t.position, i.id, i.position, i.initial_sim, i.initial_just, i.final_sim, i.final_just, t.llm, t.comments].map(csv).join(","));
   }
   const content = Buffer.from(rows.join("\r\n") + "\r\n", "utf8").toString("base64");
-  const url = "https://api.github.com/repos/" + repository + "/contents/responses/study" + d.study + "_" + d.id + ".csv";
+  const url = "https://api.github.com/repos/" + repository + "/contents/responses/slot" + d.slot + "_" + d.id + ".csv";
   const headers = {
     Accept: "application/vnd.github+json",
     Authorization: "Bearer " + token,
