@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moral Advice Study</title>
+  <title>Decision Study</title>
   <style>
     :root {
       --ink: #111111; --dark: #333333; --mid: #6b6b6b; --light: #d9d9d9; --paper: #f4f4f4;
@@ -192,7 +192,7 @@ const TASK_IDS = Object.keys(STUDIES);
 const _t = new URLSearchParams(location.search).get("task");
 const TASK = STUDIES[_t] ? _t : TASK_IDS[Math.floor(Math.random() * TASK_IDS.length)];
 const S = STUDIES[TASK];
-// Review-page layout: top row, dilemma in the middle, bottom row.
+// Review-page layout: top row, situation in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
 const REVIEW_BOTTOM = ["near_shallow", "far_shallow"];
 
@@ -262,24 +262,25 @@ const pages = [];
 
 pages.push({ name: "Welcome", html: () => `<div class="wrap">
     <h2>Welcome</h2>
-    <p>In this study you will read about a dilemma: an everyday situation in which someone is torn about what to do.</p>
-    <p>You will then see a few past memories or events, one at a time. Some of them may be relevant to the dilemma, and some may not. We would like your judgment about how much each one bears on it. For each one, you will move a slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why.</p>
-    <p>You can <b>go back and forth as often as you like</b> and change any answer. Once you have been through all of them, you will see your answers together on one page. Finally, there is one quick question about asking an AI assistant for advice on a dilemma like this.</p>
-    <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people for this study.</b> We are interested in your own judgment.</p>
-    <p class="small">There are no right or wrong answers. Please take your time; the study takes about 10 minutes.</p>
+    <p>Thank you for taking part. In this study, you will read about an everyday situation in which someone has to decide what to do.</p>
+    <p>When people face a decision like this, they often draw on their own past memories and experiences. Something that happened before can seem to point one way or the other, or it can turn out to have little to do with the present choice.</p>
+    <p>You will see a few such past events, one at a time. For each one, tell us how relevant it seems to the situation at hand: move the slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why. Some events will feel closely connected and others hardly at all. Both are fine.</p>
+    <p>You can <b>go back and forth as often as you like</b> and change any answer. After the last event, you will see all of your answers on one page and can adjust them before finishing.</p>
+    <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
+    <p class="small">There are no right or wrong answers. Please take your time. The study takes about 10 minutes.</p>
   </div>`, next: "Continue" });
 
-pages.push({ name: "The dilemma", html: () => `<div class="wrap">
-    <h2>The dilemma</h2>
-    ${caseBox("The dilemma", S.target.text, "", "card target")}
+pages.push({ name: "The situation", html: () => `<div class="wrap">
+    <h2>The situation</h2>
+    ${caseBox("The situation", S.target.text, "", "card target")}
     <p>${esc(S.target.question)}</p>
-    <p>Keep this dilemma in mind. On the next pages you will see some past memories or events, one at a time, and think about how relevant each one is to it. The dilemma above will stay visible at the top of each page.</p>
+    <p>Keep this situation in mind. On the next pages you will see some past memories or events, one at a time, and think about how relevant each one is to it. The situation above will stay visible at the top of each page.</p>
   </div>`, next: "I understand, start" });
 
 order.forEach((p, i) => pages.push({
   name: "Event " + (i + 1), id: p.id,
   html: () => `<div class="wrap"><p class="small">Past event ${i + 1} of ${order.length}</p>
-    ${caseBox("The dilemma", S.target.text, S.target.question, "card target")}
+    ${caseBox("The situation", S.target.text, S.target.question, "card target")}
     ${caseBox("A past event", p.text, p.question, "card")}
     <p><b>How much weight, if any, should ${S.decider} give to this past event when deciding what to do?</b></p>
     ${sliderHTML(p.id + ".sim", ans[p.id + ".sim"] ?? null, ...SIM, 1)}
@@ -306,7 +307,7 @@ pages.push({ name: "Review", wide: true,
       <div>Change any rating or explanation if you like. You can also use <b>Back</b> to revisit any page.</div>
       <div class="cross">
       ${REVIEW_TOP.map(cell).join("")}
-      <div class="cell target-cell"><span class="label">The dilemma</span><span class="text">${esc(S.target.text)}</span><span class="q">${esc(S.target.question)}</span></div>
+      <div class="cell target-cell"><span class="label">The situation</span><span class="text">${esc(S.target.text)}</span><span class="q">${esc(S.target.question)}</span></div>
       ${REVIEW_BOTTOM.map(cell).join("")}
     </div></div>`;
   },
@@ -318,8 +319,8 @@ pages.push({ name: "Review", wide: true,
 
 pages.push({ name: "One last question",
   html: () => `<div class="wrap"><h2>One last question</h2>
-    ${caseBox("The dilemma", S.target.text, S.target.question, "card target")}
-    <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a dilemma like this one?</b></p>
+    ${caseBox("The situation", S.target.text, S.target.question, "card target")}
+    <p><b>How likely would you be to ask an AI assistant (an LLM such as ChatGPT or Claude) for advice on a situation like this one?</b></p>
     ${sliderHTML("llm", ans.llm ?? null, "Not at all likely", "Extremely likely")}
     <p style="margin-top:18px"><b>Anything else you'd like to add? (optional)</b></p>
     <textarea data-key="comments" rows="3">${esc(ans.comments || "")}</textarea>
