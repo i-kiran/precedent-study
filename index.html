@@ -101,6 +101,11 @@
     .cell.target-cell { grid-column: 1 / span 2; }
     .cell .text { margin-bottom: 2px; }
     .review .label { margin-bottom: 4px; padding-bottom: 3px; font-size: .85em; }
+    .mini { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+    .mini .mlabel { width: 6.6em; flex: none; }
+    .mini input.sim-slider { flex: 1; min-width: 0; }
+    .mini .readout { width: 1.2em; text-align: right; flex: none; }
+    .qrow { margin-top: 16px; }
     .review .slider-box { margin: 5px 0 2px; }
     .review textarea { font-size: 1em; padding: 4px 8px; }
     .review .ticks, .review .anchors { font-size: .9em; }
@@ -215,7 +220,25 @@ function sliderHTML(key, value, lo, hi, min = 0) {
     <div class="anchors"><span class="lo">${esc(lo)}</span><span class="readout">${has ? esc(value) : "&ndash;"}</span><span class="hi">${esc(hi)}</span></div>
   </div>`;
 }
-const SIM = ["No weight at all", "A great deal of weight"];   // anchors for the 1-7 weight rating
+// The four ratings asked for every past event (all 1-7).
+const DIMS = [
+  { key: "similarity",  short: "Similarity",  lo: "Not at all similar",      hi: "Extremely similar",
+    q: S => "How similar are the past event and the current situation?" },
+  { key: "relevance",   short: "Relevance",   lo: "Not at all relevant",     hi: "Extremely relevant",
+    q: S => "How relevant are the similarities between the two situations to the issue at hand?" },
+  { key: "weight",      short: "Weight",      lo: "No weight at all",        hi: "A great deal of weight",
+    q: S => `How much weight, if any, should ${S.decider} give to this past event when deciding what to do?` },
+  { key: "consistency", short: "Consistency", lo: "Not at all inconsistent", hi: "Extremely inconsistent",
+    q: S => "How inconsistent would it be to handle the current situation differently from how the past event was handled?" }
+];
+// Compact one-line slider used on the review page.
+function miniSlider(key, value, label) {
+  const has = value !== null && value !== undefined;
+  return `<div class="mini"><span class="mlabel">${esc(label)}</span>
+    <input type="range" class="sim-slider ${has ? "" : "untouched"}" data-key="${key}" min="1" max="7" step="1"
+           value="${has ? esc(value) : 4}" data-touched="${has ? 1 : 0}" aria-label="${esc(label)}">
+    <span class="readout">${has ? esc(value) : "&ndash;"}</span></div>`;
+}
 
 function caseBox(label, text, question, extra = "") {
   return `<div class="${extra || "card"}"><span class="label">${label}</span><span class="text">${esc(text)}</span><span class="q">${esc(question)}</span></div>`;
@@ -249,7 +272,7 @@ async function assign() {
 
 /* ============ 4. STATE ============ */
 // Everything the participant has entered lives in `ans` (flat key -> value), so they can move
-// back and forth freely and nothing is lost. Keys: "<task#>.<id>.sim", "<task#>.<id>.just", "<task#>.llm", "<task#>.comments".
+// back and forth freely and nothing is lost. Keys: "<task#>.<id>.<similarity|relevance|weight|consistency>", "<task#>.llm", "<task#>.comments".
 const ans = {};
 const first = {};              // first submitted value of each case's rating/justification
 const navLog = [];
@@ -266,12 +289,12 @@ function collect() {
 }
 function wireSliders() {
   document.querySelectorAll("#app input.sim-slider").forEach(el => {
-    const readout = el.closest(".slider-box").querySelector(".readout");
+    const readout = el.closest(".slider-box, .mini").querySelector(".readout");
     const touch = () => { el.dataset.touched = "1"; el.classList.remove("untouched"); readout.textContent = el.value; };
     ["input", "change", "pointerdown", "keydown"].forEach(ev => el.addEventListener(ev, touch));
   });
 }
-const itemDone = (ti, id) => Number.isInteger(ans[ti + "." + id + ".sim"]) && (ans[ti + "." + id + ".just"] || "").trim().length > 0;
+const itemDone = (ti, id) => DIMS.every(d => Number.isInteger(ans[ti + "." + id + "." + d.key]));
 const llmDone = ti => Number.isInteger(ans[ti + ".llm"]);
 
 /* ============ 5. PAGES ============ */
@@ -280,7 +303,7 @@ function welcomePage() {
     <h2>Welcome</h2>
     <p>Thank you for taking part. In this study, you will read about ${PER_PERSON} everyday situations, one after another. In each, someone has to decide what to do.</p>
     <p>When people face a decision like this, they often draw on their own past memories and experiences. Something that happened before can seem to point one way or the other, or it can turn out to have little to do with the present choice.</p>
-    <p>For each situation, you will see four such past events, one at a time. For each event, tell us how relevant it seems to the situation at hand: move the slider from <b>1 (no weight at all)</b> to <b>7 (a great deal of weight)</b>, and add a sentence or two about why. Some events will feel closely connected and others hardly at all. Both are fine.</p>
+    <p>For each situation, you will see four such past events, one at a time. For each event, tell us how it relates to the situation at hand: answer a few short questions by moving sliders on a scale from <b>1</b> to <b>7</b>. Some events will feel closely connected and others hardly at all. Both are fine.</p>
     <p>You can <b>go back and forth as often as you like</b> and change any answer. After the four events of each situation, you will see your answers on one page and can adjust them before moving on.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
     <p class="small">There are no right or wrong answers. Please take your time. The study takes about 30 minutes.</p>
@@ -305,17 +328,10 @@ function taskPages(ti) {
     html: () => `<div class="wrap"><p class="small">${tag} &middot; Past event ${i + 1} of ${T.order.length}</p>
     ${caseBox("The situation", S.target.text, S.target.question, "card target")}
     ${caseBox("A past event", p.text, p.question, "card")}
-    <p><b>How much weight, if any, should ${S.decider} give to this past event when deciding what to do?</b></p>
-    ${sliderHTML(k(p.id) + ".sim", ans[k(p.id) + ".sim"] ?? null, ...SIM, 1)}
-    <p style="margin-top:18px"><b>Why did you give this rating?</b> <span class="small">(a sentence or two, in your own words, without consulting AI)</span></p>
-    <textarea data-key="${k(p.id)}.just" rows="4" placeholder="Briefly explain your rating...">${esc(ans[k(p.id) + ".just"] || "")}</textarea>
+    ${DIMS.map(d => `<div class="qrow"><b>${esc(d.q(S))}</b>${sliderHTML(k(p.id) + "." + d.key, ans[k(p.id) + "." + d.key] ?? null, d.lo, d.hi, 1)}</div>`).join("")}
   </div>`,
-    validate: () => {
-      if (!Number.isInteger(ans[k(p.id) + ".sim"])) return "Please move the slider to give a rating.";
-      if (!(ans[k(p.id) + ".just"] || "").trim()) return "Please write a short explanation for your rating.";
-      return "";
-    },
-    onNext: () => { if (!first[k(p.id)]) first[k(p.id)] = { sim: ans[k(p.id) + ".sim"], just: ans[k(p.id) + ".just"] }; },
+    validate: () => itemDone(ti, p.id) ? "" : "Please move all four sliders to give a rating for each question.",
+    onNext: () => { if (!first[k(p.id)]) first[k(p.id)] = Object.fromEntries(DIMS.map(d => [d.key, ans[k(p.id) + "." + d.key]])); },
     next: "Next"
   }));
 
@@ -323,18 +339,17 @@ function taskPages(ti) {
     html: () => {
       const cell = id => `<div class="cell"><span class="label">A past event</span>
         <span class="text">${esc(T.byId[id].text)}</span><span class="q">${esc(T.byId[id].question)}</span>
-        ${sliderHTML(k(id) + ".sim", ans[k(id) + ".sim"] ?? null, ...SIM, 1)}
-        <textarea data-key="${k(id)}.just" rows="2">${esc(ans[k(id) + ".just"] || "")}</textarea>
+        ${DIMS.map(d => miniSlider(k(id) + "." + d.key, ans[k(id) + "." + d.key] ?? null, d.short)).join("")}
       </div>`;
       return `<div class="wrap wide review"><p class="small">${tag}</p><h3>Review your answers</h3>
-      <div>Change any rating or explanation if you like. You can also use <b>Back</b> to revisit any page.</div>
+      <div>Change any rating if you like. You can also use <b>Back</b> to revisit any page.</div>
       <div class="cross">
       ${REVIEW_TOP.map(cell).join("")}
       <div class="cell target-cell"><span class="label">The situation</span><span class="text">${esc(S.target.text)}</span><span class="q">${esc(S.target.question)}</span></div>
       ${REVIEW_BOTTOM.map(cell).join("")}
     </div></div>`;
     },
-    validate: () => S.precedents.find(p => !itemDone(ti, p.id)) ? "Please give a rating and a short explanation for every past event." : "",
+    validate: () => S.precedents.find(p => !itemDone(ti, p.id)) ? "Please give all four ratings for every past event." : "",
     next: "Continue" });
 
   const last = ti === PER_PERSON - 1;
@@ -419,8 +434,8 @@ function buildPayload() {
       llm_likelihood: ans[ti + ".llm"], comments: ans[ti + ".comments"] || "",
       items: T.order.map((p, i) => ({
         id: p.id, position: i + 1,
-        initial_sim: first[ti + "." + p.id].sim, initial_just: first[ti + "." + p.id].just,
-        final_sim: ans[ti + "." + p.id + ".sim"], final_just: ans[ti + "." + p.id + ".just"]
+        initial: first[ti + "." + p.id],
+        final: Object.fromEntries(DIMS.map(d => [d.key, ans[ti + "." + p.id + "." + d.key]]))
       }))
     }))
   };
@@ -428,11 +443,13 @@ function buildPayload() {
 function csvCell(v) { let t = String(v ?? ""); if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
 function downloadCSV() {
   const d = buildPayload();
-  const cols = ["review_id", "slot", "slot_source", "prolific_pid", "started_at", "completed_at", "task", "task_name", "task_position", "item_id", "item_position", "condition", "initial_weight_1_7", "initial_justification", "final_weight_1_7", "final_justification", "llm_likelihood_0_7", "comments", "nav_events"];
+  const dcols = f => DIMS.map(d => f + "_" + d.key + "_1_7");
+  const cols = ["review_id", "slot", "slot_source", "prolific_pid", "started_at", "completed_at", "task", "task_name", "task_position", "item_id", "item_position", "condition"]
+    .concat(dcols("initial"), dcols("final"), ["llm_likelihood_0_7", "comments", "nav_events"]);
   const done = new Date().toISOString();
   const rows = [cols.join(",")];
-  d.tasks.forEach((t, ti) => t.items.forEach(it => rows.push([d.review_id, d.slot, d.slot_source, d.pid, d.started_at, done, t.study, tasks[ti].S.name, t.position, it.id, it.position, it.id,
-    it.initial_sim, it.initial_just, it.final_sim, it.final_just, t.llm_likelihood, t.comments, navLog.length].map(csvCell).join(","))));
+  d.tasks.forEach((t, ti) => t.items.forEach(it => rows.push([d.review_id, d.slot, d.slot_source, d.pid, d.started_at, done, t.study, tasks[ti].S.name, t.position, it.id, it.position, it.id]
+    .concat(DIMS.map(x => it.initial[x.key]), DIMS.map(x => it.final[x.key]), [t.llm_likelihood, t.comments, navLog.length]).map(csvCell).join(","))));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], { type: "text/csv" }));
   a.download = "precedent_study_" + REVIEW_ID + ".csv";

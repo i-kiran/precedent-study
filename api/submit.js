@@ -23,6 +23,7 @@ function csv(v) {
   if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; // CSV-injection guard
   return '"' + t.replace(/"/g, '""') + '"';
 }
+const DIMS = ["similarity", "relevance", "weight", "consistency"];
 const N_TASKS = 8, PER_PERSON = 4;
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
@@ -33,10 +34,11 @@ function validateItems(list) {
     if (!r || !IDS.includes(r.id) || seen.has(r.id)) throw Error("Unexpected or duplicate item");
     if (!Number.isInteger(r.position) || r.position < 1 || r.position > 4 || seenPos.has(r.position)) throw Error("Invalid position");
     seen.add(r.id); seenPos.add(r.position);
+    if (!r.initial || !r.final) throw Error("Missing ratings");
     items.push({
       id: r.id, position: r.position,
-      initial_sim: rating(r.initial_sim, 1), initial_just: text(r.initial_just),
-      final_sim: rating(r.final_sim, 1), final_just: text(r.final_just)
+      initial: Object.fromEntries(DIMS.map(d => [d, rating(r.initial[d], 1)])),
+      final: Object.fromEntries(DIMS.map(d => [d, rating(r.final[d], 1)]))
     });
   }
   return items;
@@ -71,7 +73,7 @@ module.exports = async function handler(req, res) {
   if (req.headers.origin !== ORIGIN) return res.status(403).json({ saved: false, error: "Origin not permitted" });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ saved: false, error: "POST required" });
-  if (Number(req.headers["content-length"] || 0) > 120000) return res.status(413).json({ saved: false, error: "Payload too large" });
+  if (Number(req.headers["content-length"] || 0) > 60000) return res.status(413).json({ saved: false, error: "Payload too large" });
 
   const token = process.env.GITHUB_RESULTS_TOKEN;
   const repository = process.env.GITHUB_RESULTS_REPO;
@@ -83,13 +85,12 @@ module.exports = async function handler(req, res) {
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
   const cols = ["review_id", "slot", "slot_source", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
-    "task", "task_position", "item_id", "item_position", "initial_weight_1_7", "initial_justification",
-    "final_weight_1_7", "final_justification", "llm_likelihood_0_7", "comments"];
+    "task", "task_position", "item_id", "item_position"].concat(DIMS.map(d => "initial_" + d + "_1_7"), DIMS.map(d => "final_" + d + "_1_7"), ["llm_likelihood_0_7", "comments"]);;
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
   for (const t of d.tasks) for (const i of t.items.sort((a, b) => a.position - b.position)) {
     rows.push([d.id, d.slot, d.slot_source, d.pid, d.study_id, d.session_id, d.started_at, completed,
-      t.study, t.position, i.id, i.position, i.initial_sim, i.initial_just, i.final_sim, i.final_just, t.llm, t.comments].map(csv).join(","));
+      t.study, t.position, i.id, i.position].concat(DIMS.map(x => i.initial[x]), DIMS.map(x => i.final[x]), [t.llm, t.comments]).map(csv).join(","));
   }
   const content = Buffer.from(rows.join("\r\n") + "\r\n", "utf8").toString("base64");
   const url = "https://api.github.com/repos/" + repository + "/contents/responses/slot" + d.slot + "_" + d.id + ".csv";
