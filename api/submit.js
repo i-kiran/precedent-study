@@ -24,6 +24,7 @@ function csv(v) {
   return '"' + t.replace(/"/g, '""') + '"';
 }
 const DIMS = ["similarity", "relevance", "weight", "consistency"];
+const FEATURE_KEYS = ["people", "setting", "stake", "reasons", "outcome", "action", "good_reason", "gut", "other"];
 const N_TASKS = 8, PER_PERSON = 4;
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
@@ -57,8 +58,14 @@ function validate(input) {
     return { study: t.study, position: t.position, items: validateItems(t.items),
       llm: rating(t.llm_likelihood), comments: text(t.comments || "") };
   });
+  const p = b.post;
+  if (!p || typeof p !== "object") throw Error("Missing closing questions");
+  if (!Array.isArray(p.features) || !p.features.length || p.features.some(f => !FEATURE_KEYS.includes(f)) || new Set(p.features).size !== p.features.length) throw Error("Invalid features");
+  if (!["yes", "no"].includes(p.ai_used)) throw Error("Invalid AI answer");
+  const post = { open: text(p.open), features: p.features, other: text(p.other || "", 500), ai_used: p.ai_used };
+  if (!post.open.trim()) throw Error("Missing answer");
   return {
-    id, slot: b.slot, slot_source: b.slot_source, tasks,
+    id, post, slot: b.slot, slot_source: b.slot_source, tasks,
     pid: plain(b.pid), study_id: plain(b.study_id), session_id: plain(b.session_id),
     started_at: plain(b.started_at, 40)
   };
@@ -85,12 +92,12 @@ module.exports = async function handler(req, res) {
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
   const cols = ["review_id", "slot", "slot_source", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
-    "task", "task_position", "item_id", "item_position"].concat(DIMS.map(d => "initial_" + d + "_1_7"), DIMS.map(d => "final_" + d + "_1_7"), ["llm_likelihood_0_7", "comments"]);;
+    "task", "task_position", "item_id", "item_position"].concat(DIMS.map(d => "initial_" + d + "_1_7"), DIMS.map(d => "final_" + d + "_1_7"), ["llm_likelihood_0_7", "comments", "post_relevance_attention", "post_features", "post_features_other", "post_ai_used"]);;
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
   for (const t of d.tasks) for (const i of t.items.sort((a, b) => a.position - b.position)) {
     rows.push([d.id, d.slot, d.slot_source, d.pid, d.study_id, d.session_id, d.started_at, completed,
-      t.study, t.position, i.id, i.position].concat(DIMS.map(x => i.initial[x]), DIMS.map(x => i.final[x]), [t.llm, t.comments]).map(csv).join(","));
+      t.study, t.position, i.id, i.position].concat(DIMS.map(x => i.initial[x]), DIMS.map(x => i.final[x]), [t.llm, t.comments, d.post.open, d.post.features.join(";"), d.post.other, d.post.ai_used]).map(csv).join(","));
   }
   const content = Buffer.from(rows.join("\r\n") + "\r\n", "utf8").toString("base64");
   const url = "https://api.github.com/repos/" + repository + "/contents/responses/slot" + d.slot + "_" + d.id + ".csv";

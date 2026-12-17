@@ -106,6 +106,8 @@
     .mini input.sim-slider { flex: 1; min-width: 0; }
     .mini .readout { width: 1.2em; text-align: right; flex: none; }
     .qrow { margin-top: 16px; }
+    .opt { display: block; margin: 5px 0; cursor: pointer; }
+    .opt input { margin-right: 8px; }
     .review .slider-box { margin: 5px 0 2px; }
     .review textarea { font-size: 1em; padding: 4px 8px; }
     .review .ticks, .review .anchors { font-size: .9em; }
@@ -284,6 +286,8 @@ function collect() {
   document.querySelectorAll("#app [data-key]").forEach(el => {
     const k = el.dataset.key;
     if (el.matches("input.sim-slider")) { if (el.dataset.touched === "1") ans[k] = parseInt(el.value, 10); }
+    else if (el.type === "checkbox") ans[k] = el.checked;
+    else if (el.type === "radio") { if (el.checked) ans[k] = el.value; }
     else ans[k] = el.value;
   });
 }
@@ -296,6 +300,20 @@ function wireSliders() {
 }
 const itemDone = (ti, id) => DIMS.every(d => Number.isInteger(ans[ti + "." + id + "." + d.key]));
 const llmDone = ti => Number.isInteger(ans[ti + ".llm"]);
+// Closing questions (asked once, after the last situation).
+const FEATURES = [
+  ["people", "The people involved were similar (age, role, relationship)"],
+  ["setting", "The setting or kind of place was similar"],
+  ["stake", "The same kind of thing was at stake"],
+  ["reasons", "The reasons for or against acting were similar"],
+  ["outcome", "The outcome or consequences were similar"],
+  ["action", "What the person in the past event did or decided"],
+  ["good_reason", "Whether the person in the past event had a good reason"],
+  ["gut", "A gut feeling, without a clear reason"],
+  ["other", "Something else"]
+];
+const postDone = () => (ans["post.open"] || "").trim() && FEATURES.some(f => ans["post.f." + f[0]]) &&
+  (!ans["post.f.other"] || (ans["post.other"] || "").trim()) && (ans["post.ai"] === "yes" || ans["post.ai"] === "no");
 
 /* ============ 5. PAGES ============ */
 function welcomePage() {
@@ -308,6 +326,28 @@ function welcomePage() {
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
     <p class="small">There are no right or wrong answers. Please take your time. The study takes about 30 minutes.</p>
   </div>`, next: "Continue" };
+}
+
+function postPage() {
+  return { name: "Last questions", group: -2, post: true,
+    html: () => `<div class="wrap"><h2>A few last questions</h2>
+    <div class="qrow"><b>When you decided how relevant a past event was, what did you pay attention to? Please describe in a few sentences.</b></div>
+    <textarea data-key="post.open" rows="4" placeholder="Type your answer here...">${esc(ans["post.open"] || "")}</textarea>
+    <div class="qrow"><b>Which of these did you use when judging relevance? Select all that apply.</b></div>
+    ${FEATURES.map(f => `<label class="opt"><input type="checkbox" data-key="post.f.${f[0]}" ${ans["post.f." + f[0]] ? "checked" : ""}>${esc(f[1])}</label>`).join("")}
+    <textarea data-key="post.other" rows="2" placeholder="If you chose 'Something else', please say what.">${esc(ans["post.other"] || "")}</textarea>
+    <div class="qrow"><b>Did you use AI tools or ask other people for help during this study?</b> <span class="small">An honest answer will not affect your payment.</span></div>
+    <label class="opt"><input type="radio" name="post_ai" data-key="post.ai" value="no" ${ans["post.ai"] === "no" ? "checked" : ""}>No</label>
+    <label class="opt"><input type="radio" name="post_ai" data-key="post.ai" value="yes" ${ans["post.ai"] === "yes" ? "checked" : ""}>Yes</label>
+  </div>`,
+    validate: () => {
+      if (!(ans["post.open"] || "").trim()) return "Please answer the first question.";
+      if (!FEATURES.some(f => ans["post.f." + f[0]])) return "Please select at least one option in the second question.";
+      if (ans["post.f.other"] && !(ans["post.other"] || "").trim()) return "Please say what the \"something else\" was.";
+      if (!(ans["post.ai"] === "yes" || ans["post.ai"] === "no")) return "Please answer the last question.";
+      return "";
+    },
+    next: "Finish" };
 }
 
 function taskPages(ti) {
@@ -362,7 +402,7 @@ function taskPages(ti) {
     <textarea data-key="${k("comments")}" rows="3">${esc(ans[k("comments")] || "")}</textarea>
   </div>`,
     validate: () => llmDone(ti) ? "" : "Please move the slider to give a rating.",
-    next: last ? "Finish" : "Next situation" });
+    next: last ? "Next" : "Next situation" });
   return out;
 }
 
@@ -373,7 +413,7 @@ function render(msg = "") {
   const pg = pages[cur];
   const chip = (label, i, isCur) => `<button type="button" class="step ${isCur ? "current" : i <= maxReached ? "visited" : ""}" data-go="${i}" ${i <= maxReached ? "" : "disabled"}>${esc(label)}</button>`;
   const firstOf = g => pages.findIndex(p => p.group === g);
-  const taskChips = [chip("Welcome", 0, pg.group === -1)].concat(tasks.map((_, g) => chip("Situation " + (g + 1), firstOf(g), pg.group === g))).join("");
+  const taskChips = [chip("Welcome", 0, pg.group === -1)].concat(tasks.map((_, g) => chip("Situation " + (g + 1), firstOf(g), pg.group === g)), [chip("Last questions", pages.length - 1, pg.group === -2)]).join("");
   const pageChips = pg.group >= 0 ? pages.map((p, i) => p.group === pg.group ? chip(p.name, i, i === cur) : "").join("") : "";
   app.innerHTML = `<div class="topbar ${pg.wide ? "wide" : ""}">
       <div class="bar"><div style="width:${Math.round(100 * cur / (pages.length - 1))}%"></div></div>
@@ -429,6 +469,7 @@ function buildPayload() {
     review_id: REVIEW_ID, slot: SLOT, slot_source: SLOT_SOURCE,
     pid: qs.get("PROLIFIC_PID") || "", study_id: qs.get("STUDY_ID") || "", session_id: qs.get("SESSION_ID") || "",
     started_at: STARTED_AT,
+    post: { open: ans["post.open"] || "", features: FEATURES.filter(f => ans["post.f." + f[0]]).map(f => f[0]), other: ans["post.other"] || "", ai_used: ans["post.ai"] },
     tasks: tasks.map((T, ti) => ({
       study: Number(T.study), position: ti + 1,
       llm_likelihood: ans[ti + ".llm"], comments: ans[ti + ".comments"] || "",
@@ -445,11 +486,11 @@ function downloadCSV() {
   const d = buildPayload();
   const dcols = f => DIMS.map(d => f + "_" + d.key + "_1_7");
   const cols = ["review_id", "slot", "slot_source", "prolific_pid", "started_at", "completed_at", "task", "task_name", "task_position", "item_id", "item_position", "condition"]
-    .concat(dcols("initial"), dcols("final"), ["llm_likelihood_0_7", "comments", "nav_events"]);
+    .concat(dcols("initial"), dcols("final"), ["llm_likelihood_0_7", "comments", "nav_events", "post_relevance_attention", "post_features", "post_features_other", "post_ai_used"]);
   const done = new Date().toISOString();
   const rows = [cols.join(",")];
   d.tasks.forEach((t, ti) => t.items.forEach(it => rows.push([d.review_id, d.slot, d.slot_source, d.pid, d.started_at, done, t.study, tasks[ti].S.name, t.position, it.id, it.position, it.id]
-    .concat(DIMS.map(x => it.initial[x.key]), DIMS.map(x => it.final[x.key]), [t.llm_likelihood, t.comments, navLog.length]).map(csvCell).join(","))));
+    .concat(DIMS.map(x => it.initial[x.key]), DIMS.map(x => it.final[x.key]), [t.llm_likelihood, t.comments, navLog.length, d.post.open, d.post.features.join(";"), d.post.other, d.post.ai_used]).map(csvCell).join(","))));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], { type: "text/csv" }));
   a.download = "precedent_study_" + REVIEW_ID + ".csv";
@@ -457,7 +498,7 @@ function downloadCSV() {
 }
 async function finish() {
   // Make sure nothing was cleared while moving around.
-  const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.llm && !llmDone(p.group)));
+  const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.llm && !llmDone(p.group)) || (p.post && !postDone()));
   if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
   const box = h => { app.innerHTML = '<div class="wrap">' + h + "</div>"; };
   finished = true;
@@ -482,6 +523,7 @@ async function finish() {
   tasks = scheduleFor(SLOT).map(id => ({ study: id, S: STUDIES[id], order: shuffled(STUDIES[id].precedents), byId: Object.fromEntries(STUDIES[id].precedents.map(p => [p.id, p])) }));
   pages = [welcomePage()];
   tasks.forEach((_, ti) => pages.push(...taskPages(ti)));
+  pages.push(postPage());
   render();
 })();
 </script>
