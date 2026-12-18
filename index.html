@@ -165,6 +165,51 @@ const STUDIES = {
       { id: "far_deep", condition: "far_deep", text: "The server recalls a friend who took part in a college design contest with a team. The team had agreed to divide any prize money equally. After their presentation, the organizers gave her friend an extra cash reward and said it was for explaining the project particularly well. Her friend wondered whether to divide the extra money among the team or keep it.", question: "" },
       { id: "near_shallow", condition: "near_shallow", text: "The server recalls a customer who asked her to explain several ingredients on the menu. Another table had already been waiting for her to take their order. She wondered whether to spend more time answering the customer's questions or attend to the waiting table.", question: "" },
       { id: "far_shallow", condition: "far_shallow", text: "The server recalls a friend presenting at a college design contest. A judge asked her to explain part of the project again because she had missed it. The next team was already waiting to present, and the contest was running late. Her friend wondered whether to explain it again or end the presentation.", question: "" }
+    ] },
+  6: { name: "Regular_Bed_Time", decider: "the parents",
+    target: { text: "A child asks his parents to stay up an hour past bedtime. He needs to complete reading a book for his exam. His parents recognize that finishing the book would help him prepare, but the child has to wake up at regular time for school.",
+      question: "Should his parents make an exception or ask him to sleep on time?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "His parents recall that last fall, their daughter asked to stay up an hour late for a live video call with her favorite scientist. She wanted to ask about the new book launched, but she also had to be up early for school", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The mother closes her bakery at 4 p.m. so her employees have time to rest before their early shifts. She recalls a trainee who once asked to stay an extra hour to practice making sugar flowers for a recipe the bakery planned to release the next day. The trainee was due back at 5 a.m.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "Two brothers want to read the same book before bed time. One needs to read for his exam, but the other one asked first. Whose request should parents accommodate?", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "His mother, the bakery owner, recalls that two pastry assistants once wanted to use the same set of decorating tools. The one who needed to decorate an huge order forgot to book the tools ahead of time and the other one managed to book tools a week ago for practicing.", question: "" }
+    ] },
+  7: { name: "Going_Alone", decider: "the parents",
+    target: { text: "Parents allow their children to take bus to school once they turn twelve. Their younger son just turned twelve and wants to take the bus to school, but his route involves switching buses with walk in between. With rising theft news, parents are debating if they should allow their son to go alone or ride with them.",
+      question: "Should the parents allow him to go alone or have him ride with them?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The mother remembers herself being 12 years old and asking the same to her parents. Her parents allowed her elder sister but showed concern, as they knew that she, the younger one has never been on the same route before.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "At their business, every employee who completes 5 years of job gets a private office. The father realizes that one of the employees who just completed five years of service is requesting the private office, but his manager reported that he is new to several projects and needs teamwork.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The mother remembers that last week her 15 year old son took the bus to football practice as both she and her husband were out of town, and their son got selected as captain for his brilliance and consistency.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The mother once visited a grocery store, and the lady at the counter mentioned that taking public transport on weekdays has helped her arrive on time due to increasing car traffic.", question: "" }
+    ] },
+  8: { name: "Exam_Exemption", decider: "the teachers",
+    target: { text: "During a faculty meeting, teachers discuss a case involving a student who will miss the exam to attend her sister’s funeral. The only makeup exam is the following morning.",
+      question: "Should the teachers exempt her from the final or require her to take the makeup exam?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "One teacher recalls a student who missed his midterm when his newborn daughter was admitted to intensive care. The only makeup exam fell on the day of her surgery. He requested an exemption from the midterm so he could stay with her.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "Another teacher once judged a baking contest where every finalist had to complete two rounds. After the first round, a baker learned that her husband had been rushed to the hospital. She asked if she could skip the second round and still be considered for the prize.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The teachers recall that once they discussed about the request from students to release the final exam answers so they can prepare for another exam. However, some students had a makeup exam next week.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "Another teacher recalls judging a baking contest where contestants competed over two days. The bakers who competed on the first day requested feedback to help them prepare for the next round. However, releasing the feedback would reveal the surprise challenge to those competing the following day.", question: "" }
+    ] },
+  9: { name: "Saying_No_To_A_Hug", decider: "the mother",
+    target: { text: "At a family dinner, a little girl says no to a hug, but her grandmother hugs her anyway. The girl looks at her mother.",
+      question: "Should her mother speak up at the table or talk to the grandmother in private after dinner?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The mother remembers a family photo. Her son said, “Please don’t pick me up,” but his uncle lifted him anyway. She wanted to back her son up but worried about embarrassing his uncle in front of everyone.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The mother recalls a yoga class she taught. A student asked the assistant to explain a pose without touching her. The assistant moved the student’s arms anyway. The instructor wondered whether to speak up in class or take the assistant aside afterward.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The mother remembers her daughter asking her aunt to pick her up for a family photo. The aunt couldn’t hear over the chatter, so the mother repeated the request.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The mother remembers working at the front desk of a hair salon. A customer asked to have her hair braided, but the stylist couldn’t hear her over the blow-dryers. The mother repeated the request.", question: "" }
+    ] },
+  10: { name: "Thanking_Someone_By_Name", decider: "the principal",
+    target: { text: "A parent paid for the bus so the class could go on a field trip. “No need to mention my name,” the parent told the principal. At the school assembly, should the principal thank this parent by name along with the others or thank them without saying who they are?",
+      question: "Should the parents allow him to go alone or have him ride with them?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The principal remembers her son’s soccer team. The father who bought the jerseys liked to stay out of the spotlight. When the coach made a poster thanking the parents, she wondered whether to include his name.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The principal recalls her sister putting together a cookbook. A friend who posted recipes anonymously online let her include an apple pie recipe. Her sister wondered whether to print the friend’s name under the recipe or write “From a friend.”", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The principal remembers helping with a children’s play at the local theater. The director wrote each parent’s name next to the costume they lent so she could return it after the show.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The principal recalls helping her brother open his wedding gifts. He wrote down what each guest gave him so he could mention the gift in his thank-you note.", question: "" }
     ] }
 };
 // Review-page layout: top row, situation in the middle, bottom row.

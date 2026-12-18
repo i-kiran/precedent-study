@@ -1,9 +1,9 @@
-// Hands out the next least-filled counterbalancing slot (0..4). Vercel serverless function.
+// Hands out the next least-filled counterbalancing slot (0..9). Vercel serverless function.
 // Needs GITHUB_RESULTS_TOKEN and GITHUB_RESULTS_REPO (same private results repo as submit.js).
 // Completed responses live in responses/slot<k>_<uuid>.csv; open assignments are recorded in
 // claims/<epoch-ms>_slot<k>_<uuid>.txt and count for 90 minutes unless the response has arrived.
 const ORIGIN = "https://i-kiran.github.io";
-const N_SLOTS = 5, HOLD_MS = 90 * 60 * 1000;
+const N_SLOTS = 10, HOLD_MS = 90 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 module.exports = async function handler(req, res) {
@@ -35,9 +35,9 @@ module.exports = async function handler(req, res) {
   try {
     const [done, claims] = await Promise.all([list("responses"), list("claims")]);
     const finished = new Set(), count = Array(N_SLOTS).fill(0), now = Date.now();
-    for (const n of done) { const m = n.match(/^slot(\d)_(.+)\.csv$/); if (m && +m[1] < N_SLOTS) { count[+m[1]]++; finished.add(m[2]); } }
+    for (const n of done) { const m = n.match(/^slot(\d+)_(.+)\.csv$/); if (m && +m[1] < N_SLOTS) { count[+m[1]]++; finished.add(m[2]); } }
     for (const n of claims) {
-      const m = n.match(/^(\d+)_slot(\d)_(.+)\.txt$/);
+      const m = n.match(/^(\d+)_slot(\d+)_(.+)\.txt$/);
       if (m && +m[2] < N_SLOTS && !finished.has(m[3]) && now - Number(m[1]) < HOLD_MS) count[+m[2]]++;
     }
     const min = Math.min(...count);
