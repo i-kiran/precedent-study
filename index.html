@@ -292,7 +292,7 @@ const qs = new URLSearchParams(location.search);
 
 async function assign() {
   const forced = qs.get("slot");
-  if (forced !== null && /^\d+$/.test(forced) && Number(forced) < N_SLOTS) return { slot: Number(forced), source: "url" };
+  if (forced !== null) return /^\d+$/.test(forced) && Number(forced) < N_SLOTS ? { slot: Number(forced), source: "url" } : { slot: null, source: "invalid" };
   if (ASSIGN_ENDPOINT) {
     try {
       const r = await fetch(ASSIGN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ review_id: REVIEW_ID }) });
@@ -542,6 +542,7 @@ async function finish() {
   app.innerHTML = '<div class="wrap"><p>Loading...</p></div>';
   if (!N_TASKS) { app.innerHTML = '<div class="wrap"><h2>This study is not open yet</h2><p>Please check back later.</p></div>'; return; }
   const a = PREVIEW ? { slot: 0, source: "url" } : await assign();
+  if (a.slot === null) { app.innerHTML = `<div class="wrap"><h2>Invalid link</h2><p>The slot in this link is not valid. Slots run from 0 to ${N_SLOTS - 1}.</p></div>`; return; }
   SLOT = a.slot; SLOT_SOURCE = a.source;
   const ids = PREVIEW ? Object.keys(STUDIES).map(Number) : scheduleFor(SLOT);
   tasks = ids.map(id => ({ study: id, S: STUDIES[id], order: PREVIEW ? STUDIES[id].precedents.slice() : shuffled(STUDIES[id].precedents), byId: Object.fromEntries(STUDIES[id].precedents.map(p => [p.id, p])) }));
