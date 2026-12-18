@@ -1,9 +1,9 @@
-// Hands out the next least-filled counterbalancing slot (0..7). Vercel serverless function.
+// Hands out the next least-filled counterbalancing slot (0..4). Vercel serverless function.
 // Needs GITHUB_RESULTS_TOKEN and GITHUB_RESULTS_REPO (same private results repo as submit.js).
 // Completed responses live in responses/slot<k>_<uuid>.csv; open assignments are recorded in
 // claims/<epoch-ms>_slot<k>_<uuid>.txt and count for 90 minutes unless the response has arrived.
 const ORIGIN = "https://i-kiran.github.io";
-const N_SLOTS = 8, HOLD_MS = 90 * 60 * 1000;
+const N_SLOTS = 5, HOLD_MS = 90 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 module.exports = async function handler(req, res) {

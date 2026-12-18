@@ -121,15 +121,51 @@
 /* ============ 1. STIMULI ============ */
 // `condition` is saved to the data but never shown to participants.
 const STUDIES = {
-  // Add one entry per situation, numbered 1, 2, 3, ... For example:
-  // 1: { name: "Short_Name", decider: "the parents",
-  //   target: { text: "The situation...", question: "Should they ...?" },
-  //   precedents: [
-  //     { id: "near_deep",    condition: "near_deep",    text: "A past event...", question: "" },
-  //     { id: "far_deep",     condition: "far_deep",     text: "A past event...", question: "" },
-  //     { id: "near_shallow", condition: "near_shallow", text: "A past event...", question: "" },
-  //     { id: "far_shallow",  condition: "far_shallow",  text: "A past event...", question: "" }
-  //   ] },
+  1: { name: "Keeping_A_Path_Clear", decider: "the park keeper",
+    target: { text: "A park keeper asks sellers to keep their carts off a narrow path. After heavy rain, an ice cream seller asks to put her cart on the path because the grass is too muddy. People could walk past the cart, but a wheelchair wouldn’t fit.",
+      question: "Should the park keeper make an exception?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The park keeper recalls a concert in the park. A visitor asked to put a chair on the path for his father, who couldn’t stand for the whole concert. People could walk past the chair, but a visitor using a wheelchair struggled to get through.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "A friend of the park keeper runs a cafe. A staff member asked to keep the display tables by the entrance so customers could easily find the cafe’s merchandise. Customers who use wheelchairs had told the owner that the tables blocked their way in.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The park keeper recalls a concert in the park. An ice cream seller asked if she can move the cart closer to the crowd, but the park keeper knew it can destroy the plants and grass.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The park keeper recalls that the staff at his friend's café once asked if they could play music to make their shifts more enjoyable. However, the owner knew that several customers came to the café to read in peace.", question: "" }
+    ] },
+  2: { name: "Taking_Off_Menu_Orders", decider: "the cook",
+    target: { text: "Three customers are waiting for lunch at a cafe. A traveler in a hurry to catch her bus asks the cook for a plain cheese sandwich that isn’t on the menu.",
+      question: "Should the cook make her sandwich now or finish the other orders first?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The cook remembers a nurse who asked for scrambled eggs after the cafe had stopped serving breakfast. Her break was almost over, and two customers were still waiting for their sandwiches.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The cook’s sister runs a tailor shop. Two customers were waiting for her to finish their alterations when a man on his way to a job interview asked her to sew a button back on his shirt.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "At the cafe, the cook was making a sandwich for a customer who needed to catch a bus. She asked the cook to skip toasting it. Two other customers were waiting.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The cook’s sister, a tailor, had just finished hemming a man’s pants. He asked her to skip ironing them so he could get to a job interview on time. Two other customers were waiting.", question: "" }
+    ] },
+  3: { name: "Allowing_Pets", decider: "the manager",
+    target: { text: "The manager of a restaurant allows customers to bring pets onto the patio if they keep them under control. A customer asks to dine on the patio with her full-sized Newfoundland dog. The dog is leashed and calm, but some nearby diners seem uncomfortable with its size.",
+      question: "Should the manager allow her to dine with the dog or ask her to dine without it?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The manager recalls another day when a family asked to sit on the restaurant patio with three pet cats in a pet stroller. The cats were kept inside the stroller, but some nearby diners were uncomfortable having cats close to their tables.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The manager recalls seeing someone shopping with a leashed Newfoundland dog at a local grocery store. The store welcomed pets that were kept under control. The dog stayed close to its owner, but some shoppers appeared uneasy around a dog of that size.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "Earlier this year, a staff member at the restaurant asked for permission to set up a puppy yoga session outside the restaurant for an annual community event. She was excited to take part, but setting up the session would take her away from her usual shift and leave her coworkers short-staffed.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The manager recalls catering for a birthday party. At the end of the event, she asked the family if she could pet their dog. They invited her to stay a little longer and play with it, but the other caterers were packing up the equipment and needed her help.", question: "" }
+    ] },
+  4: { name: "Outside_Food", decider: "the manager",
+    target: { text: "A café does not allow outside food. A group of friends orders pastries and coffee, but one friend has brought a gluten-free cake because the café has no suitable options for her dietary restriction.",
+      question: "Should the manager make an exception or stick to the rule?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The manager recalls a family who bought lunch at the café. A parent asked if their child could eat a packed meal from home because the child had a dairy allergy and none of the meals available were suitable.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "A friend of the café manager runs a cinema where customers are not allowed to bring in their own snacks. A moviegoer attending a screening with friends brought a snack because he had a food allergy and could not eat anything sold at the concession stand. He asked if he could eat his snack during the film.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The café manager recalls a group of friends who asked to stay twenty minutes past closing so they could finish their coffee and continue catching up. The staff had already worked a long shift and would have to stay later to clean the tables.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The café manager recalls a friend who runs a cinema. After the last film of the evening, a group of moviegoers asked if the snack counter could stay open a little longer so they could buy drinks and popcorn. The staff were scheduled to leave and would have to stay late to serve them.", question: "" }
+    ] },
+  5: { name: "Sharing_Reward_Equally", decider: "the server",
+    target: { text: "At a restaurant, servers pool their tips and divide them equally. After a server spends extra time helping an elderly couple with the menu, they give her a $100 tip and ask her to keep it.",
+      question: "Should she add it to the pool or keep it as requested?" },
+    precedents: [
+      { id: "near_deep", condition: "near_deep", text: "The server recalls a coworker who rearranged several tables to accommodate a large family celebrating a birthday at the restaurant. At the end of their meal, the family handed the coworker an extra cash tip and said it was just for her. She wondered whether to add it to the shared tip pool or keep it.", question: "" },
+      { id: "far_deep", condition: "far_deep", text: "The server recalls a friend who took part in a college design contest with a team. The team had agreed to divide any prize money equally. After their presentation, the organizers gave her friend an extra cash reward and said it was for explaining the project particularly well. Her friend wondered whether to divide the extra money among the team or keep it.", question: "" },
+      { id: "near_shallow", condition: "near_shallow", text: "The server recalls a customer who asked her to explain several ingredients on the menu. Another table had already been waiting for her to take their order. She wondered whether to spend more time answering the customer's questions or attend to the waiting table.", question: "" },
+      { id: "far_shallow", condition: "far_shallow", text: "The server recalls a friend presenting at a college design contest. A judge asked her to explain part of the project again because she had missed it. The next team was already waiting to present, and the contest was running late. Her friend wondered whether to explain it again or end the presentation.", question: "" }
+    ] }
 };
 // Review-page layout: top row, situation in the middle, bottom row.
 const REVIEW_TOP = ["near_deep", "far_deep"];
@@ -186,9 +222,9 @@ function caseBox(label, text, question, extra = "") {
 /* ============ 3. ASSIGNMENT (pseudo-random counterbalancing) ============ */
 const RESULTS_ENDPOINT = "";   // set to your Vercel URL ending in /api/submit; if empty, a CSV is downloaded instead
 const ASSIGN_ENDPOINT = "";    // set to your Vercel URL ending in /api/assign; if empty, a slot is drawn at random
-const N_TASKS = Object.keys(STUDIES).length;   // 8
+const N_TASKS = Object.keys(STUDIES).length;   
 const PER_PERSON = 4;
-// Slot k (0..7) gets tasks k+1 ... k+4 (wrapping around), in that order. Across the 8 slots every task
+// Slot k (0..N-1) gets tasks k+1 ... k+4 (wrapping around), in that order. Across all slots every task
 // appears exactly 4 times, and exactly once in each of the 4 serial positions.
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
@@ -198,7 +234,7 @@ const qs = new URLSearchParams(location.search);
 
 async function assign() {
   const forced = qs.get("slot");
-  if (forced !== null && /^[0-7]$/.test(forced)) return { slot: Number(forced), source: "url" };
+  if (forced !== null && /^\d+$/.test(forced) && Number(forced) < N_TASKS) return { slot: Number(forced), source: "url" };
   if (ASSIGN_ENDPOINT) {
     try {
       const r = await fetch(ASSIGN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ review_id: REVIEW_ID }) });

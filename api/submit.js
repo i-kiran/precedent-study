@@ -25,7 +25,7 @@ function csv(v) {
 }
 const DIMS = ["similarity", "relevance", "weight", "consistency"];
 const FEATURE_KEYS = ["people", "setting", "stake", "reasons", "outcome", "action", "good_reason", "gut", "other"];
-const N_TASKS = 8, PER_PERSON = 4;
+const N_TASKS = 5, PER_PERSON = 4;
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
 function validateItems(list) {
