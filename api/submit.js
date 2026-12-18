@@ -25,8 +25,17 @@ function csv(v) {
 }
 const DIMS = ["similarity", "relevance", "weight", "consistency"];
 const FEATURE_KEYS = ["people", "setting", "stake", "reasons", "outcome", "action", "good_reason", "gut", "other"];
-const N_TASKS = 10, PER_PERSON = 4;
-const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
+const N_TASKS = 10, PER_PERSON = 4, N_SLOTS = 25;
+// 25 slots x 4 situations = 100 responses = exactly 10 per situation (10 situations).
+//  Slots 0-9:   rotation k -> situations k+1..k+4 (wrapping), in that order. Each situation appears once in each serial position.
+//  Slots 10-19: the same sets in reverse order (so each situation again appears once in each position).
+//  Slots 20-24: five extra sets that give every situation exactly two more appearances.
+const EXTRA_SETS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 1, 2], [3, 4, 5, 6], [7, 8, 9, 10]];
+function scheduleFor(slot) {
+  if (slot >= 20) return EXTRA_SETS[slot - 20].slice();
+  const k = slot % 10, set = Array.from({ length: PER_PERSON }, (_, j) => ((k + j) % N_TASKS) + 1);
+  return slot < 10 ? set : set.reverse();
+}
 
 function validateItems(list) {
   if (!Array.isArray(list) || list.length !== IDS.length) throw Error("Expected four items");
@@ -49,7 +58,7 @@ function validate(input) {
   if (!b || typeof b !== "object" || Array.isArray(b)) throw Error("Invalid request");
   const id = plain(b.review_id, 36);
   if (!UUID.test(id)) throw Error("Invalid response ID");
-  if (!Number.isInteger(b.slot) || b.slot < 0 || b.slot >= N_TASKS) throw Error("Invalid slot");
+  if (!Number.isInteger(b.slot) || b.slot < 0 || b.slot >= N_SLOTS) throw Error("Invalid slot");
   if (!["server", "url", "random"].includes(b.slot_source)) throw Error("Invalid slot source");
   if (!Array.isArray(b.tasks) || b.tasks.length !== PER_PERSON) throw Error("Expected four tasks");
   const expected = scheduleFor(b.slot);

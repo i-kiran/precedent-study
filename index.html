@@ -269,9 +269,17 @@ const RESULTS_ENDPOINT = "";   // set to your Vercel URL ending in /api/submit; 
 const ASSIGN_ENDPOINT = "";    // set to your Vercel URL ending in /api/assign; if empty, a slot is drawn at random
 const N_TASKS = Object.keys(STUDIES).length;   
 const PER_PERSON = 4;
-// Slot k (0..N-1) gets tasks k+1 ... k+4 (wrapping around), in that order. Across all slots every task
-// appears exactly 4 times, and exactly once in each of the 4 serial positions.
-const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
+const N_SLOTS = 25;
+// 25 slots x 4 situations = 100 responses = exactly 10 per situation (10 situations).
+//  Slots 0-9:   rotation k -> situations k+1..k+4 (wrapping), in that order. Each situation appears once in each serial position.
+//  Slots 10-19: the same sets in reverse order (so each situation again appears once in each position).
+//  Slots 20-24: five extra sets that give every situation exactly two more appearances.
+const EXTRA_SETS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 1, 2], [3, 4, 5, 6], [7, 8, 9, 10]];
+function scheduleFor(slot) {
+  if (slot >= 20) return EXTRA_SETS[slot - 20].slice();
+  const k = slot % 10, set = Array.from({ length: PER_PERSON }, (_, j) => ((k + j) % N_TASKS) + 1);
+  return slot < 10 ? set : set.reverse();
+}
 
 const REVIEW_ID = crypto.randomUUID();
 // ?all=1 : preview mode. Shows every situation in order, nothing is required, nothing is saved.
@@ -281,15 +289,15 @@ const qs = new URLSearchParams(location.search);
 
 async function assign() {
   const forced = qs.get("slot");
-  if (forced !== null && /^\d+$/.test(forced) && Number(forced) < N_TASKS) return { slot: Number(forced), source: "url" };
+  if (forced !== null && /^\d+$/.test(forced) && Number(forced) < N_SLOTS) return { slot: Number(forced), source: "url" };
   if (ASSIGN_ENDPOINT) {
     try {
       const r = await fetch(ASSIGN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ review_id: REVIEW_ID }) });
       const j = await r.json();
-      if (r.ok && Number.isInteger(j.slot) && j.slot >= 0 && j.slot < N_TASKS) return { slot: j.slot, source: "server" };
+      if (r.ok && Number.isInteger(j.slot) && j.slot >= 0 && j.slot < N_SLOTS) return { slot: j.slot, source: "server" };
     } catch (e) { /* fall through */ }
   }
-  return { slot: Math.floor(Math.random() * N_TASKS), source: "random" };
+  return { slot: Math.floor(Math.random() * N_SLOTS), source: "random" };
 }
 
 /* ============ 4. STATE ============ */
