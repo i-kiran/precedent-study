@@ -342,8 +342,6 @@ const FEATURES = [
   ["gut", "A gut feeling, without a clear reason"],
   ["other", "Something else"]
 ];
-const postDone = () => (ans["post.open"] || "").trim() && FEATURES.some(f => ans["post.f." + f[0]]) &&
-  (!ans["post.f.other"] || (ans["post.other"] || "").trim()) && (ans["post.ai"] === "yes" || ans["post.ai"] === "no");
 
 /* ============ 5. PAGES ============ */
 function welcomePage() {
@@ -360,26 +358,37 @@ function welcomePage() {
   </div>`, next: "Continue" };
 }
 
-function postPage() {
-  return { name: "Last questions", group: -2, post: true,
-    html: () => `<div class="wrap"><h2>A few last questions</h2>
-    <div class="qrow"><b>When you decided how relevant a past event was, what did you pay attention to? Please describe in a few sentences.</b></div>
-    <textarea data-key="post.open" rows="4" placeholder="Type your answer here...">${esc(ans["post.open"] || "")}</textarea>
-    <div class="qrow"><b>Which of these did you use when judging relevance? Select all that apply.</b></div>
+function postPages() {
+  const openOk = () => !!(ans["post.open"] || "").trim();
+  const featOk = () => FEATURES.some(f => ans["post.f." + f[0]]) && (!ans["post.f.other"] || !!(ans["post.other"] || "").trim());
+  const aiOk = () => ans["post.ai"] === "yes" || ans["post.ai"] === "no";
+  const head = n => `<p class="small">Last questions &middot; ${n} of 3</p>`;
+  return [
+    { name: "Last question 1", group: -2, post: true, check: openOk,
+      html: () => `<div class="wrap">${head(1)}
+    <p><b>When you decided how relevant a past event was, what did you pay attention to? Please describe in a few sentences.</b></p>
+    <textarea data-key="post.open" rows="6" placeholder="Type your answer here...">${esc(ans["post.open"] || "")}</textarea>
+  </div>`,
+      validate: () => openOk() ? "" : "Please answer the question.", next: "Next" },
+    { name: "Last question 2", group: -2, post: true, check: featOk,
+      html: () => `<div class="wrap">${head(2)}
+    <p><b>Which of these did you use when judging relevance? Select all that apply.</b></p>
     ${FEATURES.map(f => `<label class="opt"><input type="checkbox" data-key="post.f.${f[0]}" ${ans["post.f." + f[0]] ? "checked" : ""}>${esc(f[1])}</label>`).join("")}
     <textarea data-key="post.other" rows="2" placeholder="If you chose 'Something else', please say what.">${esc(ans["post.other"] || "")}</textarea>
-    <div class="qrow"><b>Did you use AI tools or ask other people for help during this study?</b> <span class="small">An honest answer will not affect your payment.</span></div>
+  </div>`,
+      validate: () => {
+        if (!FEATURES.some(f => ans["post.f." + f[0]])) return "Please select at least one option.";
+        if (ans["post.f.other"] && !(ans["post.other"] || "").trim()) return "Please say what the \"something else\" was.";
+        return "";
+      }, next: "Next" },
+    { name: "Last question 3", group: -2, post: true, check: aiOk,
+      html: () => `<div class="wrap">${head(3)}
+    <p><b>Did you use AI tools or ask other people for help during this study?</b> <span class="small">An honest answer will not affect your payment.</span></p>
     <label class="opt"><input type="radio" name="post_ai" data-key="post.ai" value="no" ${ans["post.ai"] === "no" ? "checked" : ""}>No</label>
     <label class="opt"><input type="radio" name="post_ai" data-key="post.ai" value="yes" ${ans["post.ai"] === "yes" ? "checked" : ""}>Yes</label>
   </div>`,
-    validate: () => {
-      if (!(ans["post.open"] || "").trim()) return "Please answer the first question.";
-      if (!FEATURES.some(f => ans["post.f." + f[0]])) return "Please select at least one option in the second question.";
-      if (ans["post.f.other"] && !(ans["post.other"] || "").trim()) return "Please say what the \"something else\" was.";
-      if (!(ans["post.ai"] === "yes" || ans["post.ai"] === "no")) return "Please answer the last question.";
-      return "";
-    },
-    next: "Finish" };
+      validate: () => aiOk() ? "" : "Please answer the question.", next: "Finish" }
+  ];
 }
 
 function taskPages(ti) {
@@ -434,7 +443,7 @@ function render(msg = "") {
   const pg = pages[cur];
   const chip = (label, i, isCur) => `<button type="button" class="step ${isCur ? "current" : i <= maxReached ? "visited" : ""}" data-go="${i}" ${i <= maxReached ? "" : "disabled"}>${esc(label)}</button>`;
   const firstOf = g => pages.findIndex(p => p.group === g);
-  const taskChips = [chip("Welcome", 0, pg.group === -1)].concat(tasks.map((_, g) => chip("Situation " + (g + 1), firstOf(g), pg.group === g)), [chip("Last questions", pages.length - 1, pg.group === -2)]).join("");
+  const taskChips = [chip("Welcome", 0, pg.group === -1)].concat(tasks.map((_, g) => chip("Situation " + (g + 1), firstOf(g), pg.group === g)), [chip("Last questions", pages.findIndex(p => p.post), pg.group === -2)]).join("");
   const pageChips = pg.group >= 0 ? pages.map((p, i) => p.group === pg.group ? chip(p.name, i, i === cur) : "").join("") : "";
   const testBar = TEST ? `<div class="wrap small" style="padding-bottom:0"><b>Test mode.</b> Slot ${SLOT} (${esc(SLOT_SOURCE)}). Situations in order: ${tasks.map((t, i) => (i + 1) + " = #" + t.study + " " + esc(t.S.name)).join("; ")}.</div>` : "";
   app.innerHTML = testBar + `<div class="topbar ${pg.wide ? "wide" : ""}">
@@ -520,7 +529,7 @@ function downloadCSV() {
 async function finish() {
   if (NOVAL) { finished = true; app.innerHTML = '<div class="wrap"><h2>End of ' + (TEST ? 'test' : 'preview') + '</h2><p>Nothing was saved.</p>' + (TEST ? '<p>Slot ' + SLOT + ' (' + SLOT_SOURCE + '): situations ' + tasks.map(t => t.study).join(', ') + '.</p>' : '') + '</div>'; return; }
   // Make sure nothing was cleared while moving around.
-  const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.post && !postDone()));
+  const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.post && !p.check()));
   if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
   const box = h => { app.innerHTML = '<div class="wrap">' + h + "</div>"; };
   finished = true;
@@ -548,7 +557,7 @@ async function finish() {
   tasks = ids.map(id => ({ study: id, S: STUDIES[id], order: PREVIEW ? STUDIES[id].precedents.slice() : shuffled(STUDIES[id].precedents), byId: Object.fromEntries(STUDIES[id].precedents.map(p => [p.id, p])) }));
   pages = [welcomePage()];
   tasks.forEach((_, ti) => pages.push(...taskPages(ti)));
-  pages.push(postPage());
+  pages.push(...postPages());
   if (NOVAL) maxReached = pages.length - 1;
   render();
 })();
