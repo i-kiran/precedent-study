@@ -274,6 +274,8 @@ const PER_PERSON = 4;
 const scheduleFor = slot => Array.from({ length: PER_PERSON }, (_, j) => ((slot + j) % N_TASKS) + 1);
 
 const REVIEW_ID = crypto.randomUUID();
+// ?all=1 : preview mode. Shows every situation in order, nothing is required, nothing is saved.
+const PREVIEW = new URLSearchParams(location.search).get("all") === "1";
 const STARTED_AT = new Date().toISOString();
 const qs = new URLSearchParams(location.search);
 
@@ -336,12 +338,13 @@ const postDone = () => (ans["post.open"] || "").trim() && FEATURES.some(f => ans
 function welcomePage() {
   return { name: "Welcome", group: -1, html: () => `<div class="wrap">
     <h2>Welcome</h2>
-    <p>Thank you for taking part. In this study, you will read about ${PER_PERSON} everyday situations, one after another. In each, someone has to decide what to do.</p>
+    <p>Thank you for taking part. In this study, you will read about ${tasks.length} everyday situations, one after another. In each, someone has to decide what to do.</p>
     <p>When people face a decision like this, they often draw on their own past memories and experiences. Something that happened before can seem to point one way or the other, or it can turn out to have little to do with the present choice.</p>
     <p>For each situation, you will see four such past events, one at a time. For each event, tell us how it relates to the situation at hand: answer a few short questions by moving sliders on a scale from <b>1</b> to <b>7</b>. Some events will feel closely connected and others hardly at all. Both are fine.</p>
     <p>You can <b>go back and forth as often as you like</b> and change any answer. After the four events of each situation, you will see your answers on one page and can adjust them before moving on.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
-    <p class="small">There are no right or wrong answers. Please take your time. The study takes about 30 minutes.</p>
+    <p class="small">There are no right or wrong answers. Please take your time. ${PREVIEW ? "" : "The study takes about 30 minutes."}</p>
+    ${PREVIEW ? '<p class="small"><b>Preview mode:</b> you can see every situation, nothing is required, and nothing is saved.</p>' : ""}
   </div>`, next: "Continue" };
 }
 
@@ -368,7 +371,7 @@ function postPage() {
 }
 
 function taskPages(ti) {
-  const T = tasks[ti], S = T.S, tag = `Situation ${ti + 1} of ${PER_PERSON}`;
+  const T = tasks[ti], S = T.S, tag = `Situation ${ti + 1} of ${tasks.length}`;
   const k = id => ti + "." + id;
   const out = [];
 
@@ -407,7 +410,7 @@ function taskPages(ti) {
     </div></div>`;
     },
     validate: () => S.precedents.find(p => !itemDone(ti, p.id)) ? "Please give all four ratings for every past event." : "",
-    next: ti === PER_PERSON - 1 ? "Continue" : "Next situation" });
+    next: ti === tasks.length - 1 ? "Continue" : "Next situation" });
 
   return out;
 }
@@ -450,9 +453,9 @@ function go(i, push = true) {
 function next() {
   collect();
   const pg = pages[cur];
-  const err = pg.validate ? pg.validate() : "";
+  const err = pg.validate && !PREVIEW ? pg.validate() : "";
   if (err) { document.getElementById("msg").textContent = err; return; }
-  if (pg.onNext) pg.onNext();
+  if (pg.onNext && !PREVIEW) pg.onNext();
   if (cur === pages.length - 1) return finish();
   navLog.push({ t: new Date().toISOString(), from: cur, to: cur + 1 });
   cur++;
@@ -467,7 +470,7 @@ window.addEventListener("popstate", e => {
   const i = e.state && Number.isInteger(e.state.i) ? e.state.i : 0;
   if (i <= maxReached) go(i, false);
 });
-window.addEventListener("beforeunload", e => { if (!finished && maxReached > 1) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (!PREVIEW && !finished && maxReached > 1) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ============ 7. SAVING ============ */
 function buildPayload() {
@@ -502,6 +505,7 @@ function downloadCSV() {
   document.body.appendChild(a); a.click(); a.remove();
 }
 async function finish() {
+  if (PREVIEW) { finished = true; app.innerHTML = '<div class="wrap"><h2>End of preview</h2><p>Nothing was saved.</p></div>'; return; }
   // Make sure nothing was cleared while moving around.
   const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.post && !postDone()));
   if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
@@ -524,12 +528,14 @@ async function finish() {
 (async function start() {
   app.innerHTML = '<div class="wrap"><p>Loading...</p></div>';
   if (!N_TASKS) { app.innerHTML = '<div class="wrap"><h2>This study is not open yet</h2><p>Please check back later.</p></div>'; return; }
-  const a = await assign();
+  const a = PREVIEW ? { slot: 0, source: "url" } : await assign();
   SLOT = a.slot; SLOT_SOURCE = a.source;
-  tasks = scheduleFor(SLOT).map(id => ({ study: id, S: STUDIES[id], order: shuffled(STUDIES[id].precedents), byId: Object.fromEntries(STUDIES[id].precedents.map(p => [p.id, p])) }));
+  const ids = PREVIEW ? Object.keys(STUDIES).map(Number) : scheduleFor(SLOT);
+  tasks = ids.map(id => ({ study: id, S: STUDIES[id], order: PREVIEW ? STUDIES[id].precedents.slice() : shuffled(STUDIES[id].precedents), byId: Object.fromEntries(STUDIES[id].precedents.map(p => [p.id, p])) }));
   pages = [welcomePage()];
   tasks.forEach((_, ti) => pages.push(...taskPages(ti)));
   pages.push(postPage());
+  if (PREVIEW) maxReached = pages.length - 1;
   render();
 })();
 </script>
