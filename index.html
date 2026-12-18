@@ -251,6 +251,11 @@ const DIMS = [
   { key: "consistency", short: "Consistency", lo: "Not at all inconsistent", hi: "Extremely inconsistent",
     q: S => "How inconsistent would it be to handle the current situation differently from how the past event was handled?" }
 ];
+// Each past event gets its own random order of the four questions (kept fixed once shown, so going back doesn't reshuffle).
+function qOrder(T, id) {
+  T.qo = T.qo || {};
+  return T.qo[id] || (T.qo[id] = PREVIEW ? DIMS.slice() : shuffled(DIMS));
+}
 // Compact one-line slider used on the review page.
 function miniSlider(key, value, label) {
   const has = value !== null && value !== undefined;
@@ -409,7 +414,7 @@ function taskPages(ti) {
     html: () => `<div class="wrap"><p class="small">${tag} &middot; Past event ${i + 1} of ${T.order.length}</p>
     ${caseBox("The situation", S.target.text, S.target.question, "card target")}
     ${caseBox("A past event", p.text, p.question, "card")}
-    ${DIMS.map(d => `<div class="qrow"><b>${esc(d.q(S))}</b>${sliderHTML(k(p.id) + "." + d.key, ans[k(p.id) + "." + d.key] ?? null, d.lo, d.hi, 1)}</div>`).join("")}
+    ${qOrder(T, p.id).map(d => `<div class="qrow"><b>${esc(d.q(S))}</b>${sliderHTML(k(p.id) + "." + d.key, ans[k(p.id) + "." + d.key] ?? null, d.lo, d.hi, 1)}</div>`).join("")}
   </div>`,
     validate: () => itemDone(ti, p.id) ? "" : "Please move all four sliders to give a rating for each question.",
     onNext: () => { if (!first[k(p.id)]) first[k(p.id)] = Object.fromEntries(DIMS.map(d => [d.key, ans[k(p.id) + "." + d.key]])); },
@@ -504,7 +509,7 @@ function buildPayload() {
     tasks: tasks.map((T, ti) => ({
       study: Number(T.study), position: ti + 1,
       items: T.order.map((p, i) => ({
-        id: p.id, position: i + 1,
+        id: p.id, position: i + 1, question_order: qOrder(T, p.id).map(d => d.key),
         initial: first[ti + "." + p.id],
         final: Object.fromEntries(DIMS.map(d => [d.key, ans[ti + "." + p.id + "." + d.key]]))
       }))
@@ -515,11 +520,11 @@ function csvCell(v) { let t = String(v ?? ""); if (/^[\t\r\n ]*[=+\-@]/.test(t))
 function downloadCSV() {
   const d = buildPayload();
   const dcols = f => DIMS.map(d => f + "_" + d.key + "_1_7");
-  const cols = ["review_id", "slot", "slot_source", "prolific_pid", "started_at", "completed_at", "task", "task_name", "task_position", "item_id", "item_position", "condition"]
+  const cols = ["review_id", "slot", "slot_source", "prolific_pid", "started_at", "completed_at", "task", "task_name", "task_position", "item_id", "item_position", "condition", "question_order"]
     .concat(dcols("initial"), dcols("final"), ["nav_events", "post_relevance_attention", "post_features", "post_features_other", "post_ai_used"]);
   const done = new Date().toISOString();
   const rows = [cols.join(",")];
-  d.tasks.forEach((t, ti) => t.items.forEach(it => rows.push([d.review_id, d.slot, d.slot_source, d.pid, d.started_at, done, t.study, tasks[ti].S.name, t.position, it.id, it.position, it.id]
+  d.tasks.forEach((t, ti) => t.items.forEach(it => rows.push([d.review_id, d.slot, d.slot_source, d.pid, d.started_at, done, t.study, tasks[ti].S.name, t.position, it.id, it.position, it.id, it.question_order.join(";")]
     .concat(DIMS.map(x => it.initial[x.key]), DIMS.map(x => it.final[x.key]), [navLog.length, d.post.open, d.post.features.join(";"), d.post.other, d.post.ai_used]).map(csvCell).join(","))));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], { type: "text/csv" }));
