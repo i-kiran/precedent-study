@@ -284,6 +284,9 @@ function scheduleFor(slot) {
 const REVIEW_ID = crypto.randomUUID();
 // ?all=1 : preview mode. Shows every situation in order, nothing is required, nothing is saved.
 const PREVIEW = new URLSearchParams(location.search).get("all") === "1";
+// ?test=1 : test mode. Normal counterbalanced assignment (add &slot=N to pick one), but nothing is required and nothing is saved.
+const TEST = new URLSearchParams(location.search).get("test") === "1";
+const NOVAL = PREVIEW || TEST;
 const STARTED_AT = new Date().toISOString();
 const qs = new URLSearchParams(location.search);
 
@@ -351,8 +354,9 @@ function welcomePage() {
     <p>For each situation, you will see four such past events, one at a time. For each event, tell us how it relates to the situation at hand: answer a few short questions by moving sliders on a scale from <b>1</b> to <b>7</b>. Some events will feel closely connected and others hardly at all. Both are fine.</p>
     <p>You can <b>go back and forth as often as you like</b> and change any answer. After the four events of each situation, you will see your answers on one page and can adjust them before moving on.</p>
     <p><b>Please do not consult AI tools (such as ChatGPT or Claude) or other people.</b> We are interested in your own views.</p>
-    <p class="small">There are no right or wrong answers. Please take your time. ${PREVIEW ? "" : "The study takes about 30 minutes."}</p>
+    <p class="small">There are no right or wrong answers. Please take your time. ${NOVAL ? "" : "The study takes about 30 minutes."}</p>
     ${PREVIEW ? '<p class="small"><b>Preview mode:</b> you can see every situation, nothing is required, and nothing is saved.</p>' : ""}
+    ${TEST ? '<p class="small"><b>Test mode:</b> nothing is required and nothing is saved.</p>' : ""}
   </div>`, next: "Continue" };
 }
 
@@ -432,7 +436,8 @@ function render(msg = "") {
   const firstOf = g => pages.findIndex(p => p.group === g);
   const taskChips = [chip("Welcome", 0, pg.group === -1)].concat(tasks.map((_, g) => chip("Situation " + (g + 1), firstOf(g), pg.group === g)), [chip("Last questions", pages.length - 1, pg.group === -2)]).join("");
   const pageChips = pg.group >= 0 ? pages.map((p, i) => p.group === pg.group ? chip(p.name, i, i === cur) : "").join("") : "";
-  app.innerHTML = `<div class="topbar ${pg.wide ? "wide" : ""}">
+  const testBar = TEST ? `<div class="wrap small" style="padding-bottom:0"><b>Test mode.</b> Slot ${SLOT} (${esc(SLOT_SOURCE)}). Situations in order: ${tasks.map((t, i) => (i + 1) + " = #" + t.study + " " + esc(t.S.name)).join("; ")}.</div>` : "";
+  app.innerHTML = testBar + `<div class="topbar ${pg.wide ? "wide" : ""}">
       <div class="bar"><div style="width:${Math.round(100 * cur / (pages.length - 1))}%"></div></div>
       <div class="steps">${taskChips}</div>
       ${pageChips ? `<div class="steps">${pageChips}</div>` : ""}
@@ -461,9 +466,9 @@ function go(i, push = true) {
 function next() {
   collect();
   const pg = pages[cur];
-  const err = pg.validate && !PREVIEW ? pg.validate() : "";
+  const err = pg.validate && !NOVAL ? pg.validate() : "";
   if (err) { document.getElementById("msg").textContent = err; return; }
-  if (pg.onNext && !PREVIEW) pg.onNext();
+  if (pg.onNext && !NOVAL) pg.onNext();
   if (cur === pages.length - 1) return finish();
   navLog.push({ t: new Date().toISOString(), from: cur, to: cur + 1 });
   cur++;
@@ -478,7 +483,7 @@ window.addEventListener("popstate", e => {
   const i = e.state && Number.isInteger(e.state.i) ? e.state.i : 0;
   if (i <= maxReached) go(i, false);
 });
-window.addEventListener("beforeunload", e => { if (!PREVIEW && !finished && maxReached > 1) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (!NOVAL && !finished && maxReached > 1) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ============ 7. SAVING ============ */
 function buildPayload() {
@@ -513,7 +518,7 @@ function downloadCSV() {
   document.body.appendChild(a); a.click(); a.remove();
 }
 async function finish() {
-  if (PREVIEW) { finished = true; app.innerHTML = '<div class="wrap"><h2>End of preview</h2><p>Nothing was saved.</p></div>'; return; }
+  if (NOVAL) { finished = true; app.innerHTML = '<div class="wrap"><h2>End of ' + (TEST ? 'test' : 'preview') + '</h2><p>Nothing was saved.</p>' + (TEST ? '<p>Slot ' + SLOT + ' (' + SLOT_SOURCE + '): situations ' + tasks.map(t => t.study).join(', ') + '.</p>' : '') + '</div>'; return; }
   // Make sure nothing was cleared while moving around.
   const bad = pages.findIndex(p => (p.item && !itemDone(p.group, p.item)) || (p.post && !postDone()));
   if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
@@ -543,7 +548,7 @@ async function finish() {
   pages = [welcomePage()];
   tasks.forEach((_, ti) => pages.push(...taskPages(ti)));
   pages.push(postPage());
-  if (PREVIEW) maxReached = pages.length - 1;
+  if (NOVAL) maxReached = pages.length - 1;
   render();
 })();
 </script>
