@@ -18,6 +18,24 @@ function rating(v, min = 0) {
   if (!Number.isInteger(v) || v < min || v > 7) throw Error("Invalid rating");
   return v;
 }
+function num(v) {
+  if (!Number.isInteger(v) || v < 0 || v > 1e10) throw Error("Invalid behavior value");
+  return v;
+}
+function validateBehavior(b) {
+  if (!b || typeof b !== "object" || !Array.isArray(b.pages) || b.pages.length > 80) throw Error("Invalid behavior data");
+  const pages = b.pages.map(p => ({ name: plain(p.name, 40), group: Number.isInteger(p.group) ? p.group : 0,
+    ms: num(p.ms), away_ms: num(p.away_ms), away_n: num(p.away_n), copies: num(p.copies), pastes: num(p.pastes) }));
+  const text = {};
+  for (const k of ["post.open", "post.other"]) {
+    const t = (b.text && b.text[k]) || {};
+    text[k] = { keys: num(t.keys), pastes: num(t.pastes), paste_chars: num(t.paste_chars), typing_ms: num(t.typing_ms), final_len: num(t.final_len) };
+  }
+  if (typeof b.trap_hit !== "boolean" || typeof b.mode_share !== "number" || b.mode_share < 0 || b.mode_share > 1) throw Error("Invalid behavior summary");
+  const out = { pages, text, trap_hit: b.trap_hit, mode_share: b.mode_share };
+  for (const k of ["total_ms", "away_ms", "away_n", "copies", "pastes", "paste_chars", "straight_items"]) out[k] = num(b[k]);
+  return out;
+}
 function csv(v) {
   let t = String(v == null ? "" : v);
   if (/^[\t\r\n ]*[=+\-@]/.test(t)) t = "'" + t; // CSV-injection guard
@@ -47,7 +65,7 @@ function validateItems(list) {
     if (!r.initial || !r.final) throw Error("Missing ratings");
     if (!Array.isArray(r.question_order) || r.question_order.length !== DIMS.length || new Set(r.question_order).size !== DIMS.length || r.question_order.some(q => !DIMS.includes(q))) throw Error("Invalid question order");
     items.push({
-      id: r.id, position: r.position, question_order: r.question_order,
+      id: r.id, position: r.position, question_order: r.question_order, page_ms: num(r.page_ms), away_ms: num(r.away_ms),
       initial: Object.fromEntries(DIMS.map(d => [d, rating(r.initial[d], 1)])),
       final: Object.fromEntries(DIMS.map(d => [d, rating(r.final[d], 1)]))
     });
@@ -71,10 +89,11 @@ function validate(input) {
   if (!p || typeof p !== "object") throw Error("Missing closing questions");
   if (!Array.isArray(p.features) || !p.features.length || p.features.some(f => !FEATURE_KEYS.includes(f)) || new Set(p.features).size !== p.features.length) throw Error("Invalid features");
   if (!["yes", "no"].includes(p.ai_used)) throw Error("Invalid AI answer");
+  const behavior = validateBehavior(b.behavior);
   const post = { open: text(p.open), features: p.features, other: text(p.other || "", 500), ai_used: p.ai_used };
   if (!post.open.trim()) throw Error("Missing answer");
   return {
-    id, post, slot: b.slot, slot_source: b.slot_source, tasks,
+    id, post, behavior, slot: b.slot, slot_source: b.slot_source, tasks,
     pid: plain(b.pid), study_id: plain(b.study_id), session_id: plain(b.session_id),
     started_at: plain(b.started_at, 40)
   };
@@ -89,7 +108,7 @@ module.exports = async function handler(req, res) {
   if (req.headers.origin !== ORIGIN) return res.status(403).json({ saved: false, error: "Origin not permitted" });
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ saved: false, error: "POST required" });
-  if (Number(req.headers["content-length"] || 0) > 60000) return res.status(413).json({ saved: false, error: "Payload too large" });
+  if (Number(req.headers["content-length"] || 0) > 100000) return res.status(413).json({ saved: false, error: "Payload too large" });
 
   const token = process.env.GITHUB_RESULTS_TOKEN;
   const repository = process.env.GITHUB_RESULTS_REPO;
@@ -101,12 +120,16 @@ module.exports = async function handler(req, res) {
   try { d = validate(req.body); } catch (e) { return res.status(400).json({ saved: false, error: e.message }); }
 
   const cols = ["review_id", "slot", "slot_source", "prolific_pid", "prolific_study_id", "prolific_session_id", "started_at", "completed_at",
-    "task", "task_position", "item_id", "item_position", "question_order"].concat(DIMS.map(d => "initial_" + d + "_1_7"), DIMS.map(d => "final_" + d + "_1_7"), ["post_relevance_attention", "post_features", "post_features_other", "post_ai_used"]);;
+    "task", "task_position", "item_id", "item_position", "question_order"].concat(DIMS.map(d => "initial_" + d + "_1_7"), DIMS.map(d => "final_" + d + "_1_7"), ["post_relevance_attention", "post_features", "post_features_other", "post_ai_used",
+    "event_page_ms", "event_away_ms", "total_ms", "away_ms", "away_count", "copy_count", "paste_count", "paste_chars", "trap_hit", "straight_items", "mode_share", "open_keys", "open_paste_chars", "open_typing_ms"]);;
   const completed = new Date().toISOString();
   const rows = [cols.join(",")];
   for (const t of d.tasks) for (const i of t.items.sort((a, b) => a.position - b.position)) {
     rows.push([d.id, d.slot, d.slot_source, d.pid, d.study_id, d.session_id, d.started_at, completed,
-      t.study, t.position, i.id, i.position, i.question_order.join(";")].concat(DIMS.map(x => i.initial[x]), DIMS.map(x => i.final[x]), [d.post.open, d.post.features.join(";"), d.post.other, d.post.ai_used]).map(csv).join(","));
+      t.study, t.position, i.id, i.position, i.question_order.join(";")].concat(DIMS.map(x => i.initial[x]), DIMS.map(x => i.final[x]), [d.post.open, d.post.features.join(";"), d.post.other, d.post.ai_used,
+      i.page_ms, i.away_ms, d.behavior.total_ms, d.behavior.away_ms, d.behavior.away_n, d.behavior.copies, d.behavior.pastes, d.behavior.paste_chars,
+      d.behavior.trap_hit, d.behavior.straight_items, d.behavior.mode_share.toFixed(3),
+      d.behavior.text["post.open"].keys, d.behavior.text["post.open"].paste_chars, d.behavior.text["post.open"].typing_ms]).map(csv).join(","));
   }
   const content = Buffer.from(rows.join("\r\n") + "\r\n", "utf8").toString("base64");
   const url = "https://api.github.com/repos/" + repository + "/contents/responses/slot" + d.slot + "_" + d.id + ".csv";
@@ -127,6 +150,14 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ message: "Save responses " + d.id, content, branch, ...(sha ? { sha } : {}) })
     });
     if (!saved.ok) throw Error("GitHub write error");
+    // Detailed per-page behaviour log (best effort; the main CSV above is what counts as "saved").
+    try {
+      await fetch("https://api.github.com/repos/" + repository + "/contents/responses/slot" + d.slot + "_" + d.id + "_behavior.json", {
+        method: "PUT", headers,
+        body: JSON.stringify({ message: "Save behavior " + d.id, branch,
+          content: Buffer.from(JSON.stringify(d.behavior, null, 1), "utf8").toString("base64") })
+      });
+    } catch (e) { /* ignore */ }
     return res.status(200).json({ saved: true, review_id: d.id });
   } catch (e) {
     return res.status(502).json({ saved: false, error: "Response storage unavailable" });
