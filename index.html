@@ -622,6 +622,13 @@ function downloadCSV() {
   a.download = "precedent_study_" + REVIEW_ID + ".csv";
   document.body.appendChild(a); a.click(); a.remove();
 }
+const PROLIFIC_CODE = "C5QGEYTI", PROLIFIC_URL = "https://app.prolific.com/submissions/complete?cc=" + PROLIFIC_CODE;
+const FROM_PROLIFIC = !!(new URLSearchParams(location.search).get("PROLIFIC_PID"));
+function prolificBlock() {
+  if (!FROM_PROLIFIC) return "";
+  setTimeout(() => { location.href = PROLIFIC_URL; }, 4000);
+  return '<p>You will be sent back to Prolific in a few seconds. If nothing happens, <a href="' + PROLIFIC_URL + '">click here</a>, or enter the completion code <b>' + PROLIFIC_CODE + '</b> on Prolific.</p>';
+}
 async function finish() {
   if (NOVAL) { finished = true; app.innerHTML = '<div class="wrap"><h2>End of ' + (TEST ? 'test' : 'preview') + '</h2><p>Nothing was saved.</p>' + (TEST ? '<p>Slot ' + SLOT + ' (' + SLOT_SOURCE + '): situations ' + tasks.map(t => t.study).join(', ') + '.</p>' : '') + '</div>'; return; }
   // Make sure nothing was cleared while moving around.
@@ -644,8 +651,8 @@ async function finish() {
     });
     ok = true;
   } catch (e) { console.error(e); ok = false; }
-  if (ok) return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
-  box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button class="btn" id="dl">Download my responses</button>');
+  if (ok) return box("<h2>All done, thank you!</h2><p>Your responses were saved.</p>" + (prolificBlock() || "<p>You may close this window.</p>"));
+  box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button class="btn" id="dl">Download my responses</button>' + (FROM_PROLIFIC ? '<p>To receive credit, use this Prolific completion link: <a href="' + PROLIFIC_URL + '">' + PROLIFIC_URL + '</a></p>' : ''));
   document.getElementById("dl").onclick = downloadCSV;
 }
 
