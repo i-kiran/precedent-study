@@ -622,7 +622,7 @@ function downloadCSV() {
   a.download = "precedent_study_" + REVIEW_ID + ".csv";
   document.body.appendChild(a); a.click(); a.remove();
 }
-const PROLIFIC_CODE = "C5QGEYTI", PROLIFIC_URL = "https://app.prolific.com/submissions/complete?cc=" + PROLIFIC_CODE;
+const PROLIFIC_CODE = "C1QSNQPQ", PROLIFIC_URL = "https://app.prolific.com/submissions/complete?cc=" + PROLIFIC_CODE;
 const FROM_PROLIFIC = !!(new URLSearchParams(location.search).get("PROLIFIC_PID"));
 function prolificBlock() {
   if (!FROM_PROLIFIC) return "";
