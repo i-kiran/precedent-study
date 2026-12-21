@@ -118,6 +118,8 @@
 </head>
 <body>
 <div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* ============ 1. STIMULI ============ */
 // `condition` is saved to the data but never shown to participants.
@@ -274,8 +276,18 @@ function caseBox(label, text, question, extra = "") {
 }
 
 /* ============ 3. ASSIGNMENT (pseudo-random counterbalancing) ============ */
-const RESULTS_ENDPOINT = "";   // set to your Vercel URL ending in /api/submit; if empty, a CSV is downloaded instead
-const ASSIGN_ENDPOINT = "";    // set to your Vercel URL ending in /api/assign; if empty, a slot is drawn at random
+// Firebase web config. Public by design: who can read or write is decided by the Firestore security rules.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAcpAGAVc4H1-6d8iTEukdMO1jdYPWJ2P4",
+  authDomain: "precedent-d1c2f.firebaseapp.com",
+  projectId: "precedent-d1c2f",
+  storageBucket: "precedent-d1c2f.firebasestorage.app",
+  messagingSenderId: "940032707199",
+  appId: "1:940032707199:web:241b61db4ab0f42de58d4a"
+};
+let db = null;
+try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); } } catch (e) { db = null; }
+const HOLD_MS = 90 * 60 * 1000;   // an unfinished slot assignment is held for 90 minutes
 const N_TASKS = Object.keys(STUDIES).length;   
 const PER_PERSON = 4;
 const N_SLOTS = 25;
@@ -299,15 +311,30 @@ const NOVAL = PREVIEW || TEST;
 const STARTED_AT = new Date().toISOString();
 const qs = new URLSearchParams(location.search);
 
+// Pick the slot with the fewest finished + in-progress participants (inside a transaction, so two people can't get the same one).
+async function assignFromFirestore() {
+  const refs = Array.from({ length: N_SLOTS }, (_, i) => db.collection("slots").doc(String(i)));
+  return db.runTransaction(async tx => {
+    const snaps = await Promise.all(refs.map(r => tx.get(r)));
+    const now = Date.now();
+    const data = snaps.map(sn => sn.exists ? sn.data() : {});
+    const live = d => Object.values(d.claims || {}).filter(t => now - t < HOLD_MS).length;
+    const load = data.map(d => (d.done || 0) + live(d));
+    const min = Math.min(...load);
+    const open = load.map((c, i) => c === min ? i : -1).filter(i => i >= 0);
+    const slot = open[Math.floor(Math.random() * open.length)];
+    const claims = {};
+    for (const [k, t] of Object.entries(data[slot].claims || {})) if (now - t < HOLD_MS) claims[k] = t;
+    claims[REVIEW_ID] = now;
+    tx.set(refs[slot], { done: data[slot].done || 0, claims });
+    return slot;
+  });
+}
 async function assign() {
   const forced = qs.get("slot");
   if (forced !== null) return /^\d+$/.test(forced) && Number(forced) < N_SLOTS ? { slot: Number(forced), source: "url" } : { slot: null, source: "invalid" };
-  if (ASSIGN_ENDPOINT) {
-    try {
-      const r = await fetch(ASSIGN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ review_id: REVIEW_ID }) });
-      const j = await r.json();
-      if (r.ok && Number.isInteger(j.slot) && j.slot >= 0 && j.slot < N_SLOTS) return { slot: j.slot, source: "server" };
-    } catch (e) { /* fall through */ }
+  if (db && !TEST) {   // test mode never claims a real slot
+    try { return { slot: await assignFromFirestore(), source: "server" }; } catch (e) { /* fall through to a random slot */ }
   }
   return { slot: Math.floor(Math.random() * N_SLOTS), source: "random" };
 }
@@ -602,14 +629,21 @@ async function finish() {
   if (bad >= 0) { cur = bad; render("Please finish this page before submitting."); return; }
   const box = h => { app.innerHTML = '<div class="wrap">' + h + "</div>"; };
   finished = true;
-  if (!RESULTS_ENDPOINT) { downloadCSV(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
+  if (!db) { downloadCSV(); return box("<h2>All done, thank you!</h2><p>You may close this window.</p>"); }
   box("<p>Saving your responses, please do not close this page...</p>");
   let ok = false;
   try {
-    const r = await fetch(RESULTS_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload()) });
-    const j = await r.json();
-    ok = r.ok && j.saved === true;
-  } catch (e) { ok = false; }
+    const payload = JSON.parse(JSON.stringify(buildPayload()));   // drops undefined values, which Firestore rejects
+    const respRef = db.collection("responses").doc(REVIEW_ID), slotRef = db.collection("slots").doc(String(SLOT));
+    await db.runTransaction(async tx => {
+      const sn = await tx.get(slotRef);
+      const d = sn.exists ? sn.data() : {};
+      const claims = Object.assign({}, d.claims || {}); delete claims[REVIEW_ID];
+      tx.set(respRef, Object.assign(payload, { saved_at: firebase.firestore.FieldValue.serverTimestamp() }));
+      tx.set(slotRef, { done: (d.done || 0) + 1, claims });
+    });
+    ok = true;
+  } catch (e) { console.error(e); ok = false; }
   if (ok) return box("<h2>All done, thank you!</h2><p>Your responses were saved. You may close this window.</p>");
   box('<h2>We could not save your responses automatically</h2><p>Please download your responses and send them to the researcher.</p><button class="btn" id="dl">Download my responses</button>');
   document.getElementById("dl").onclick = downloadCSV;
