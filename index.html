@@ -311,7 +311,10 @@ const NOVAL = PREVIEW || TEST;
 const STARTED_AT = new Date().toISOString();
 const qs = new URLSearchParams(location.search);
 
-// Pick the slot with the fewest finished + in-progress participants (inside a transaction, so two people can't get the same one).
+// Pick a slot inside a transaction (so two people can never get the same one).
+// Rules: (1) a slot that someone is currently working on (live claim) is never given to anyone else;
+//        (2) only slots with the fewest finished responses are eligible, so no slot is repeated until every slot has been done once;
+//        (3) if every eligible slot is being worked on, the person is told to try again shortly (error "FULL") instead of getting a repeat.
 async function assignFromFirestore() {
   const refs = Array.from({ length: N_SLOTS }, (_, i) => db.collection("slots").doc(String(i)));
   return db.runTransaction(async tx => {
@@ -319,9 +322,9 @@ async function assignFromFirestore() {
     const now = Date.now();
     const data = snaps.map(sn => sn.exists ? sn.data() : {});
     const live = d => Object.values(d.claims || {}).filter(t => now - t < HOLD_MS).length;
-    const load = data.map(d => (d.done || 0) + live(d));
-    const min = Math.min(...load);
-    const open = load.map((c, i) => c === min ? i : -1).filter(i => i >= 0);
+    const minDone = Math.min(...data.map(d => d.done || 0));
+    const open = data.map((d, i) => (d.done || 0) === minDone && live(d) === 0 ? i : -1).filter(i => i >= 0);
+    if (!open.length) throw new Error("FULL");
     const slot = open[Math.floor(Math.random() * open.length)];
     const claims = {};
     for (const [k, t] of Object.entries(data[slot].claims || {})) if (now - t < HOLD_MS) claims[k] = t;
@@ -334,7 +337,8 @@ async function assign() {
   const forced = qs.get("slot");
   if (forced !== null) return /^\d+$/.test(forced) && Number(forced) < N_SLOTS ? { slot: Number(forced), source: "url" } : { slot: null, source: "invalid" };
   if (db && !TEST) {   // test mode never claims a real slot
-    try { return { slot: await assignFromFirestore(), source: "server" }; } catch (e) { /* fall through to a random slot */ }
+    try { return { slot: await assignFromFirestore(), source: "server" }; }
+    catch (e) { if (e && e.message === "FULL") return { slot: null, source: "full" }; /* any other error: fall through to a random slot */ }
   }
   return { slot: Math.floor(Math.random() * N_SLOTS), source: "random" };
 }
@@ -661,6 +665,7 @@ async function finish() {
   app.innerHTML = '<div class="wrap"><p>Loading...</p></div>';
   if (!N_TASKS) { app.innerHTML = '<div class="wrap"><h2>This study is not open yet</h2><p>Please check back later.</p></div>'; return; }
   const a = PREVIEW ? { slot: 0, source: "url" } : await assign();
+  if (a.source === "full") { app.innerHTML = '<div class="wrap"><h2>All places are taken for the moment</h2><p>Other participants are currently working on the remaining places. Please wait a few minutes and reload this page. If you still see this message after some time, you may return the study on Prolific.</p></div>'; return; }
   if (a.slot === null) { app.innerHTML = `<div class="wrap"><h2>Invalid link</h2><p>The slot in this link is not valid. Slots run from 0 to ${N_SLOTS - 1}.</p></div>`; return; }
   SLOT = a.slot; SLOT_SOURCE = a.source;
   const ids = PREVIEW ? Object.keys(STUDIES).map(Number) : scheduleFor(SLOT);
